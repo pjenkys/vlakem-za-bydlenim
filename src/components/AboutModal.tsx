@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Train, Building2, Database, ShieldCheck, ArrowRight } from 'lucide-react';
+import { X, Train, Database, ArrowRight } from 'lucide-react';
 
 interface AboutModalProps {
   isOpen: boolean;
@@ -41,7 +41,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
         <div className="flex items-center gap-2 text-navy text-xs font-bold uppercase tracking-wider mb-2 pr-10">
           <Train className="w-4 h-4 flex-shrink-0" />
-          <span>Hackathon MVP · Výzkumný prototyp</span>
+          <span>Metodika &amp; datové zdroje · ČR 2026</span>
         </div>
 
         <h2
@@ -53,18 +53,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
         <div className="space-y-4 text-sm leading-relaxed text-ink/90">
           <p className="font-medium text-sm sm:text-base text-ink">
-            Zatímco v Praze a Brně překračují ceny bytů 120 až 145 tisíc Kč za metr čtvereční, v obcích vzdálených 35 až 60 minut jízdy moderním vlakem klesá cena m² na třetinu až polovinu.
+            Zatímco v Praze a Brně překračují ceny bytů 120 až 145 tisíc Kč za m², v obcích vzdálených 35 až 60 minut moderním vlakem klesá cena na třetinu až polovinu. U bytu 45–70 m² to znamená rozdíl <strong className="text-navy">3 až 5 milionů Kč</strong> a úsporu na splátce hypotéky přes <strong className="text-navy">15 000 až 25 000 Kč měsíčně</strong>.
           </p>
-
-          <div className="bg-paper p-3.5 sm:p-4 rounded-lg border border-hairline space-y-2">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-navy flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 flex-shrink-0" />
-              <span>Teze projektu Vlakem za bydlením</span>
-            </h3>
-            <p className="text-xs text-ink-muted">
-              Při standardním bytě (45–70 m²) činí rozdíl v pořizovací ceně mezi centrem metropole a příměstským satelitem s páteřní tratí často <strong>více než 3 až 5 milionů Kč</strong>. To v rodinném rozpočtu představuje úsporu na měsíční splátce hypotéky přes <strong>15 000 až 25 000 Kč každý měsíc</strong> po dobu 30 let.
-            </p>
-          </div>
 
           <h3 className="font-bold text-base text-ink pt-2 flex items-center gap-2">
             <Database className="w-4 h-4 text-navy flex-shrink-0" />
@@ -73,25 +63,18 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
           <ul className="space-y-2 text-xs text-ink-muted list-disc list-inside">
             <li>
-              <strong className="text-ink">Železniční data (JŘ 2026):</strong> Cestovní časy, intervaly ve špičce, první a poslední spoje vychází z reálných jízdních řádů Správy železnic a národních dopravců (České dráhy, RegioJet, Leo Express, Arriva, PID, IDS JMK).
+              <strong className="text-ink">Železniční data (JŘ 2026):</strong> Cestovní časy, intervaly ve špičce, první a poslední spoje vychází z platných jízdních řádů Správy železnic a dopravců (České dráhy, RegioJet, Leo Express, Arriva, PID, IDS JMK).
             </li>
             <li>
-              <strong className="text-ink">Ceny nemovitostí:</strong> Mediánové nabídkové ceny bytů (koupě a nájem) k roku 2026 ve třech cenových hladinách za m² podle velikosti bytu (1+kk 30 m², 2+kk 45 m², 3+kk 70 m²), neboť menší byty mají vyšší jednotkovou cenu za m².
+              <strong className="text-ink">Ceny nemovitostí:</strong> Mediánové nabídkové ceny bytů (koupě a nájem) k roku 2026 ve třech hladinách za m² podle velikosti bytu (1+kk 30 m², 2+kk 45 m², 3+kk 70 m²), protože menší byty mají vyšší jednotkovou cenu za m².
             </li>
             <li>
-              <strong className="text-ink">Hypoteční kalkulace:</strong> Modelováno na standardních parametrech ČNB: 80 % LTV, úroková sazba 4,99 % p.a., splatnost 30 let (360 měsíčních anuitních splátek).
+              <strong className="text-ink">Hypoteční kalkulace:</strong> Modelováno na standardních parametrech: 80 % LTV, úroková sazba 4,99 % p.a., splatnost 30 let (360 měsíčních anuitních splátek).
+            </li>
+            <li>
+              <strong className="text-ink">Pokrytí sítě:</strong> Kurátorovaný přehled <strong>110 železničních lokalit v ČR</strong> (78 hlavních uzlových a regionálních stanic + 32 mezilehlých stanic v detailní mapě Prahy a Středočeského kraje) s výběrem z 9 pražských cílových nádraží.
             </li>
           </ul>
-
-          <div className="border-t border-hairline pt-4 mt-4">
-            <h4 className="font-bold text-xs uppercase tracking-wider text-navy mb-2 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-              <span>Produkční architektura</span>
-            </h4>
-            <p className="text-xs text-ink-muted">
-              V plné verzi aplikace je systém napojen na automatizovaný GTFS feed z celostátního informačního systému o jízdních řádech (CIS JŘ) s automatickou synchronizací výluk a na realitní transakční databázi z Katastru nemovitostí ČR (Cenová mapa). Tento prototyp operuje nad kurátorovaným datovým setem <strong>78 klíčových železničních stanic České republiky</strong>.
-            </p>
-          </div>
         </div>
 
         <div className="mt-6 flex justify-end">

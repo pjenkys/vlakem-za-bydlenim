@@ -4,7 +4,6 @@ import {
   Home,
   MapPin,
   Clock,
-  Sparkles,
   ShieldCheck,
   TrendingUp,
   Percent,
@@ -511,11 +510,11 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                 <Clock className="w-3.5 h-3.5 text-navy flex-shrink-0" />
                 <span>Poslední vlak z Prahy</span>
               </span>
-              <div className="text-base sm:text-xl md:text-2xl font-mono font-extrabold text-navy tabular-nums whitespace-nowrap">
-                23:41
+              <div className="text-sm sm:text-xl md:text-2xl font-mono font-extrabold text-navy tabular-nums whitespace-nowrap">
+                23:41 <span className="text-ink-muted font-normal">/</span> 23:56
               </div>
               <div className="text-[11px] text-emerald-800 font-semibold mt-0.5 leading-snug">
-                R 670 Labe (Podbaba 23:56 → Lovosice 00:51)
+                hl.n. 23:41 · Podbaba 23:56 (R 670 → 00:51)
               </div>
             </div>
           </div>
@@ -530,9 +529,6 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               <Home className="w-4 h-4 text-navy flex-shrink-0" />
               <span>Reálné fotografie bytu a parametry nabídky</span>
             </h2>
-            <span className="text-xs font-mono font-semibold text-ink-muted bg-paper px-2 py-0.5 rounded border border-hairline whitespace-nowrap">
-              Kód: {CASE_STUDY_LISTING.id}
-            </span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
@@ -646,36 +642,26 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                       </span>
                       {rentOutRoom && (
                         <span className="text-[10px] font-mono font-bold text-price-tier1 bg-white px-2 py-0.5 rounded border border-price-tier1/20">
-                          +{formatCzechNumber(roomRentAmount)} Kč holý nájem + energie
+                          +{formatCzechNumber(roomRentAmount)} Kč + ½ energií
                         </span>
                       )}
                     </div>
 
-                    {rentOutRoom ? (
-                      <div className="space-y-1">
-                        <div className="text-[11px] font-bold text-price-tier1 flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
-                          <span>Také to vyřeší bytovou situaci hned 2 lidem :)</span>
-                        </div>
-                        <p className="text-[11px] text-ink-muted leading-relaxed">
-                          Byt má 2 samostatné neprůchozí pokoje a oddělenou kuchyň. Kamarád získá férové bydlení 3 minuty od vlaku za{' '}
-                          <strong className="text-ink">
-                            holý nájem {formatCzechNumber(roomRentAmount)} Kč + energie a služby napůl ({formatCzechNumber(roommateUtilitiesShare)} Kč, celkem {formatCzechNumber(roommateTotalPayment)} Kč/měs. all-inclusive)
-                          </strong>{' '}
-                          a vám klesne čistý výdaj z kapsy na pouhých{' '}
-                          <strong className="text-price-tier1 font-mono">{formatCzechNumber(netMonthlyCost)} Kč/měs.</strong>
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <p className="text-[11px] text-ink-muted leading-relaxed">
-                          Bydlíte v celém 2+1 sami (čistý náklad <strong className="text-ink">{formatCzechNumber(netCostAlone)} Kč/měs.</strong>, 100% daňový odpočet).{' '}
-                          <span className="text-navy font-semibold">
-                            Zaškrtnutím zapojíte spolubydlícího (holý nájem {formatCzechNumber(roomRentAmount)} Kč + energie napůl) a také to vyřeší bytovou situaci hned 2 lidem :)
-                          </span>
-                        </p>
-                      </div>
-                    )}
+                    <p className="text-[11px] text-ink-muted leading-relaxed">
+                      {rentOutRoom ? (
+                        <>
+                          Čistý měsíční náklad klesne na{' '}
+                          <strong className="text-price-tier1 font-mono">{formatCzechNumber(netMonthlyCost)} Kč/měs.</strong>{' '}
+                          (detailní rozpočet níže).
+                        </>
+                      ) : (
+                        <>
+                          Bydlíte sami (<strong className="text-ink font-mono">{formatCzechNumber(netCostAlone)} Kč/měs.</strong>).
+                          Se spolubydlícím klesne výdaj na{' '}
+                          <strong className="text-navy font-mono">{formatCzechNumber(netCostWithRoommate)} Kč/měs.</strong>
+                        </>
+                      )}
+                    </p>
                   </div>
                 </label>
               </div>
@@ -822,11 +808,14 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                   </div>
                   {rentOutRoom ? (
                     <div className="text-[10.5px] text-emerald-800 bg-white/75 p-1.5 rounded border border-price-tier1/20 font-medium leading-tight">
-                      Včetně pronájmu 1 pokoje kamarádovi (holý nájem {formatCzechNumber(roomRentAmount)} Kč + energie napůl · řeší bydlení 2 lidem najednou · bez spolubydlícího: <strong>{formatCzechNumber(netCostAlone)} Kč/měs.</strong> — stále o <strong>{formatCzechNumber(pragueComparison.pragueTotalRentMonthly - netCostAlone)} Kč</strong> levnější než nájem v Praze!)
+                      Včetně pronájmu pokoje (+{formatCzechNumber(roomRentAmount)} Kč + ½ energií). Při bydlení o samotě:{' '}
+                      <strong>{formatCzechNumber(netCostAlone)} Kč/měs.</strong> (stále o{' '}
+                      <strong>{formatCzechNumber(pragueComparison.pragueTotalRentMonthly - netCostAlone)} Kč</strong> levnější než pražský nájem).
                     </div>
                   ) : (
                     <div className="text-[10.5px] text-navy bg-white/75 p-1.5 rounded border border-navy/20 font-medium leading-tight">
-                      Bydlíte v celém 2+1 sami. Pokud pokoj pronajmete kamarádovi (holý nájem {formatCzechNumber(roomRentAmount)} Kč + energie napůl), náklad klesne na <strong>{formatCzechNumber(netCostWithRoommate)} Kč/měs.</strong> a vyřešíte bytovou situaci hned 2 lidem :)
+                      Bez spolubydlení. Při pronájmu 1 pokoje klesne čistý náklad na{' '}
+                      <strong>{formatCzechNumber(netCostWithRoommate)} Kč/měs.</strong>
                     </div>
                   )}
                 </div>
@@ -1267,7 +1256,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                 {/* 1. Mortgage payment */}
                 <div className="p-3 bg-paper rounded-lg border border-hairline space-y-1">
                   <div className="flex justify-between gap-2 font-bold text-ink">
-                    <span>1. Splátka hypotéky (anuitní při {interestRate.toFixed(2)} %):</span>
+                    <span>Splátka hypotéky (anuitní při {interestRate.toFixed(2)} %):</span>
                     <span className="font-mono text-sm whitespace-nowrap flex-shrink-0">
                       {formatCzechNumber(mortgage.monthlyPayment)} Kč / měs.
                     </span>
@@ -1294,14 +1283,14 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                       className="text-[11px] font-semibold text-navy hover:underline flex items-center gap-1 whitespace-nowrap flex-shrink-0"
                     >
                       <Settings2 className="w-3 h-3" />
-                      <span>{isEditingExpenses ? 'Hotovo (skrýt úpravy)' : 'Upravit částky'}</span>
+                      <span>{isEditingExpenses ? 'Hotovo (zabalit)' : 'Upravit položky (8)'}</span>
                     </button>
                   </div>
 
                   {isEditingExpenses ? (
                     <div className="space-y-2 pt-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink">2. Fond oprav SVJ (majitel):</span>
+                        <span className="text-ink">Fond oprav SVJ (majitel):</span>
                         <input
                           type="number"
                           step={50}
@@ -1311,7 +1300,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         />
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink">3. Dálkové teplo (50/50):</span>
+                        <span className="text-ink">Dálkové teplo (50/50):</span>
                         <input
                           type="number"
                           step={100}
@@ -1321,7 +1310,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         />
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink">4. Vodné a stočné (50/50):</span>
+                        <span className="text-ink">Vodné a stočné (50/50):</span>
                         <input
                           type="number"
                           step={50}
@@ -1331,7 +1320,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         />
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink">5. Elektřina byt (50/50):</span>
+                        <span className="text-ink">Elektřina byt (50/50):</span>
                         <input
                           type="number"
                           step={50}
@@ -1341,7 +1330,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         />
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink">6. Služby SVJ (úklid, správa – 50/50):</span>
+                        <span className="text-ink">Služby SVJ (úklid, správa – 50/50):</span>
                         <input
                           type="number"
                           step={50}
@@ -1351,7 +1340,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         />
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink">7. Pojištění (50/50):</span>
+                        <span className="text-ink">Pojištění (50/50):</span>
                         <input
                           type="number"
                           step={50}
@@ -1361,7 +1350,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         />
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink">8. Internet &amp; koncese (50/50):</span>
+                        <span className="text-ink">Internet &amp; koncese (50/50):</span>
                         <input
                           type="number"
                           step={50}
@@ -1371,7 +1360,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         />
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-ink">9. Daň z nemovitostí (majitel):</span>
+                        <span className="text-ink">Daň z nemovitostí (majitel):</span>
                         <input
                           type="number"
                           step={10}
@@ -1382,43 +1371,28 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                       </div>
                     </div>
                   ) : (
-                    <>
+                    <div className="space-y-1.5">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">2. Fond oprav SVJ (100 % hradí majitel):</span>
+                        <span className="font-semibold text-ink">Fond oprav SVJ (majitel):</span>
                         <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(hoaRepairFund)} Kč</span>
                       </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">3. Dálkové teplo a ohřev TUV (dělí se 50/50):</span>
-                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(heatingAndHotWater)} Kč</span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="font-semibold text-ink block">Energie a služby domu celkem (50/50):</span>
+                          <span className="text-[10px] text-ink-muted block">
+                            Teplo, voda, elektřina, správa SVJ, pojištění, internet
+                          </span>
+                        </div>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(sharedOperatingExpenses)} Kč</span>
                       </div>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">4. Vodné a stočné (dělí se 50/50):</span>
-                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(waterAndSewer)} Kč</span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">5. Elektřina byt (dělí se 50/50):</span>
-                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(electricity)} Kč</span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">6. Služby SVJ &amp; správa (úklid, osvětlení – 50/50):</span>
-                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(hoaServicesAndAdmin)} Kč</span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">7. Pojištění nemovitosti &amp; domácnosti (dělí se 50/50):</span>
-                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(insurance)} Kč</span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">8. Internet + TV/rozhlas poplatky (dělí se 50/50):</span>
-                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(internetAndFees)} Kč</span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">9. Daň z nemovitých věcí (100 % hradí majitel):</span>
+                        <span className="font-semibold text-ink">Daň z nemovitých věcí (majitel):</span>
                         <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(propertyTaxMonthly)} Kč</span>
                       </div>
-                    </>
+                    </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-hairline">
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-hairline">
                     <label className="flex items-center gap-1.5 cursor-pointer text-ink font-semibold">
                       <input
                         type="checkbox"
@@ -1426,7 +1400,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         onChange={(e) => setIncludeMaintenanceReserve(e.target.checked)}
                         className="accent-navy flex-shrink-0"
                       />
-                      <span>10. Rezerva na údržbu bytu (100 % hradí majitel):</span>
+                      <span>Rezerva na údržbu bytu (majitel):</span>
                     </label>
                     <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(maintenanceReserveAmount)} Kč</span>
                   </div>
@@ -1434,7 +1408,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
 
                 {/* Train commute item */}
                 <div className="p-3 bg-navy/5 rounded-lg border border-navy/20 flex items-center justify-between gap-2 font-bold text-navy">
-                  <span>11. Dojíždění vlakem do Prahy (celosíťová IN 100):</span>
+                  <span>Dojíždění vlakem do Prahy (celosíťová IN 100):</span>
                   <span className="font-mono text-sm whitespace-nowrap flex-shrink-0">
                     {formatCzechNumber(trainCommuteMonthly)} Kč / měs.
                   </span>
@@ -1484,15 +1458,6 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         <span>6.0 %</span>
                       </div>
                     </div>
-
-                    <div className="pt-2 border-t border-price-tier1/20 text-ink/80 leading-relaxed text-[11px]">
-                      Při{' '}
-                      {appreciationPercent % 1 === 0
-                        ? `${appreciationPercent}%`
-                        : `${appreciationPercent.toFixed(1).replace('.', ',')}%`}{' '}
-                      ročním zhodnocení byt naroste o <strong>{formatCzechNumber(equity.annualAppreciationCzk)} Kč ročně</strong>.
-                      Spolu se splátkou jistiny se vám každý měsíc zhodnotí majetek o <strong>{formatCzechNumber(equity.totalMonthlyEquityCreated)} Kč</strong>!
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1514,42 +1479,28 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                 <div className="p-3.5 bg-emerald-50/70 rounded-xl border border-price-tier1/20 space-y-1.5">
                   <div className="flex justify-between items-baseline gap-2">
                     <span className="font-bold text-price-tier1 text-sm">
-                      1. Daňová vratka z úroků hypotéky (§ 15 ZDP):
+                      Daňová vratka z úroků hypotéky (§ 15 ZDP):
                     </span>
                     <span className="font-mono font-bold text-price-tier1 text-sm whitespace-nowrap flex-shrink-0">
                       +{formatCzechNumber(taxRefund.monthlyRefund)} Kč / měs.
                     </span>
                   </div>
                   <p className="text-[11px] text-ink/80 leading-relaxed">
-                    Zaplacené úroky v 1. roce ({formatCzechNumber(mortgage.interestPaidYear1)} Kč) si odečtete
-                    ze základu daně z příjmů (strop 150 000 Kč). Stát vám vrátí{' '}
-                    <strong>{formatCzechNumber(taxRefund.annualRefund)} Kč ročně</strong>.
+                    Úroky za 1. rok ({formatCzechNumber(mortgage.interestPaidYear1)} Kč) snižují základ daně → vratka{' '}
+                    <strong>{formatCzechNumber(taxRefund.annualRefund)} Kč/rok</strong>{' '}
+                    ({rentOutRoom && deductRoomRentTax ? 'kráceno na 70 % při pronájmu pokoje' : 'plný 100% odpočet'}).
                   </p>
-                  {rentOutRoom && deductRoomRentTax ? (
-                    <div className="text-[10px] font-semibold text-price-tier1 bg-white/70 px-2 py-1 rounded border border-price-tier1/20 mt-1">
-                      ℹ️ Kráceno na 70 % (poměr vlastní bytové potřeby při oficiálním pronájmu 1 pokoje dle § 15 ZDP).
-                    </div>
-                  ) : (
-                    <div className="text-[10px] font-semibold text-emerald-800 bg-white/70 px-2 py-1 rounded border border-emerald-300 mt-1">
-                      ℹ️ Plný 100% odpočet úroků (celý byt slouží výhradně pro vlastní bytovou potřebu bez pronájmu dle § 15 ZDP).
-                    </div>
-                  )}
                 </div>
 
                 {/* 2. Room rental */}
                 <div className="p-4 bg-white rounded-xl border border-hairline space-y-3 shadow-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h4 className="font-bold text-sm text-ink flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-navy flex-shrink-0" />
-                        <span>2. Pronájem 1 neprůchozího pokoje (spolubydlení)</span>
-                      </h4>
-                      <p className="text-[11px] text-ink-muted mt-0.5">
-                        Dispozice 2+1 má dva samostatné pokoje a oddělenou kuchyň — ideální pro spolubydlícího.
-                      </p>
-                    </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-sm text-ink flex items-center gap-1.5 min-w-0">
+                      <Users className="w-4 h-4 text-navy flex-shrink-0" />
+                      <span>Pronájem neprůchozího pokoje</span>
+                    </h4>
 
-                    <label className="relative inline-flex items-center cursor-pointer flex-shrink-0 mt-0.5">
+                    <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
                       <input
                         type="checkbox"
                         checked={rentOutRoom}
@@ -1564,7 +1515,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                     <div className="space-y-3 pt-2 border-t border-hairline">
                       <div className="space-y-1">
                         <div className="flex justify-between items-baseline gap-2 text-xs">
-                          <span className="font-semibold text-ink">Čistý holý nájem za pokoj (bez energií):</span>
+                          <span className="font-semibold text-ink">Holý nájem za pokoj (bez energií):</span>
                           <span className="font-mono font-bold text-price-tier1 text-sm whitespace-nowrap flex-shrink-0">
                             {formatCzechNumber(roomRentAmount)} Kč / měs.
                           </span>
@@ -1588,76 +1539,58 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                       {/* Itemized Roommate Split Breakdown */}
                       <div className="p-3 bg-paper/70 rounded-lg border border-hairline space-y-1.5 text-xs font-mono">
                         <div className="flex justify-between gap-2 text-ink">
-                          <span className="font-sans text-ink-muted">1. Holý nájem za pokoj (zdanitelný):</span>
+                          <span className="font-sans text-ink-muted">Holý nájem za pokoj (zdanitelný):</span>
                           <span className="font-bold whitespace-nowrap flex-shrink-0">{formatCzechNumber(roomRentAmount)} Kč / měs.</span>
                         </div>
                         <div className="flex justify-between gap-2 text-ink">
-                          <span className="font-sans text-ink-muted">2. Podíl na energiích &amp; službách (50 %):</span>
+                          <span className="font-sans text-ink-muted">Podíl na energiích &amp; službách (50 %):</span>
                           <span className="font-bold text-navy whitespace-nowrap flex-shrink-0">+{formatCzechNumber(roommateUtilitiesShare)} Kč / měs.</span>
                         </div>
-                        <div className="text-[10px] font-sans text-ink-muted leading-relaxed pl-2 border-l-2 border-navy/40">
-                          Polovina tepla, vody, elektřiny, úklidu domu, osvětlení chodeb, správy SVJ, pojištění a internetu (50 % z celkových {formatCzechNumber(sharedOperatingExpenses)} Kč).
-                          Fond oprav ({formatCzechNumber(hoaRepairFund)} Kč), daň z nemovitosti a rezerva jdou 100 % za majitelem.
-                        </div>
                         <div className="pt-1.5 border-t border-hairline flex justify-between gap-2 font-bold text-ink text-xs">
-                          <span className="font-sans">Celková platba spolubydlícího (vše včetně energií):</span>
+                          <span className="font-sans">Celková platba spolubydlícího:</span>
                           <span className="text-navy whitespace-nowrap flex-shrink-0">{formatCzechNumber(roommateTotalPayment)} Kč / měs.</span>
                         </div>
                       </div>
 
-                      <div className="space-y-1 pt-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-ink font-semibold">
-                            <input
-                              type="checkbox"
-                              checked={deductRoomRentTax}
-                              onChange={(e) => setDeductRoomRentTax(e.target.checked)}
-                              className="accent-navy flex-shrink-0"
-                            />
-                            <span>Zohlednit 15% daň z příjmu (§ 9 ZDP, 30% paušál)</span>
-                          </label>
-                          {deductRoomRentTax && (
-                            <span className="font-mono text-[11px] text-rose-700 font-bold whitespace-nowrap flex-shrink-0">
-                              -{formatCzechNumber(roomRentTaxMonthly)} Kč daň
-                            </span>
-                          )}
-                        </div>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-ink font-semibold">
+                          <input
+                            type="checkbox"
+                            checked={deductRoomRentTax}
+                            onChange={(e) => setDeductRoomRentTax(e.target.checked)}
+                            className="accent-navy flex-shrink-0"
+                          />
+                          <span>15% daň z holého nájmu (§ 9 ZDP, 30% paušál)</span>
+                        </label>
                         {deductRoomRentTax && (
-                          <span className="text-[10px] text-ink-muted block font-mono pl-5">
-                            (zdaňuje se výhradně holý nájem {formatCzechNumber(roomPureRent)} Kč: 70 % základ = {formatCzechNumber(Math.round(roomPureRent * 0.70))} Kč, daň 15 % = {formatCzechNumber(roomRentTaxMonthly)} Kč; podíl na energiích {formatCzechNumber(roommateUtilitiesShare)} Kč se nedaní)
+                          <span className="font-mono text-[11px] text-rose-700 font-bold whitespace-nowrap flex-shrink-0">
+                            -{formatCzechNumber(roomRentTaxMonthly)} Kč
                           </span>
                         )}
                       </div>
 
-                      <div className="p-2.5 rounded-lg bg-emerald-50 text-xs font-semibold text-price-tier1 space-y-1">
+                      <div className="p-2.5 rounded-lg bg-emerald-50 text-xs font-semibold text-price-tier1">
                         <div className="flex justify-between items-center gap-2">
-                          <span>Čistý měsíční přínos z pokoje do rozpočtu majitele:</span>
+                          <span>Čistý měsíční přínos z pokoje:</span>
                           <span className="font-mono font-bold text-sm whitespace-nowrap flex-shrink-0">
                             +{formatCzechNumber(roomRentNet)} Kč / měs.
                           </span>
                         </div>
-                        <div className="text-[10px] text-emerald-800/80 font-normal flex justify-between font-mono">
-                          <span>(čistý holý nájem po dani {formatCzechNumber(roomPureRentNet)} Kč + úhrada energií {formatCzechNumber(roommateUtilitiesShare)} Kč)</span>
-                        </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="p-3 bg-paper rounded-lg border border-hairline text-xs space-y-1.5 pt-2">
-                      <div className="font-semibold text-ink flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-navy flex-shrink-0" />
-                        <span>Pronájem pokoje kamarádovi je vypnutý (bydlíte sami)</span>
-                      </div>
+                    <div className="p-3 bg-paper rounded-lg border border-hairline text-xs space-y-1.5">
                       <p className="text-[11px] text-ink-muted leading-relaxed">
-                        Veškeré náklady na byt hradíte sami (čistý náklad <strong>{formatCzechNumber(netCostAlone)} Kč/měs.</strong>).
-                        Zapnutím spolubydlení (holý nájem {formatCzechNumber(roomRentAmount)} Kč + energie napůl) snížíte své výdaje na pouhých{' '}
-                        <strong className="text-price-tier1">{formatCzechNumber(netCostWithRoommate)} Kč/měs.</strong> a také vyřešíte bytovou situaci hned 2 lidem :)
+                        Pronájem pokoje je vypnutý (čistý náklad sám{' '}
+                        <strong className="text-ink font-mono">{formatCzechNumber(netCostAlone)} Kč/měs.</strong>; se spolubydlícím{' '}
+                        <strong className="text-price-tier1 font-mono">{formatCzechNumber(netCostWithRoommate)} Kč/měs.</strong>).
                       </p>
                       <button
                         type="button"
                         onClick={() => setRentOutRoom(true)}
-                        className="text-[11px] font-bold text-navy hover:underline pt-0.5 block text-left"
+                        className="text-[11px] font-bold text-navy hover:underline block text-left"
                       >
-                        + Zapnout pronájem pokoje kamarádovi (+{formatCzechNumber(roomRentAmount)} Kč holý nájem + energie napůl)
+                        + Zapnout pronájem pokoje
                       </button>
                     </div>
                   )}
@@ -1687,41 +1620,37 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                 </div>
                 <span className="text-xs text-white/75 font-medium block mt-0.5">
                   {rentOutRoom
-                    ? "včetně spolubydlícího (řeší dostupné bydlení 2 lidem), všech energií, fondu oprav i vlaku do Prahy"
-                    : "při bydlení o samotě (1 člověk v bytě), včetně všech energií, fondu oprav i vlaku do Prahy"}
+                    ? "včetně energií, fondu oprav, IN 100 a spolubydlení"
+                    : "včetně všech energií, fondu oprav a vlaku IN 100 (1 osoba)"}
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-white/90">
-              <div className="p-2.5 rounded-lg bg-white/10">
-                <span className="text-[11px] text-white/70 block">Celkové hrubé výdaje:</span>
-                <span className="font-mono font-bold text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-white/90">
+              <div className="p-2.5 rounded-lg bg-white/10 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-white/75">Celkové hrubé výdaje:</span>
+                <span className="font-mono font-bold text-sm whitespace-nowrap">
                   {formatCzechNumber(monthlyExpenses.totalGrossExpenses)} Kč/měs.
                 </span>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white/10">
-                <span className="text-[11px] text-white/70 block">
+              <div className="p-2.5 rounded-lg bg-white/10 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-white/75">
                   {rentOutRoom ? "Příjmy (pokoj + daňová vratka):" : "Daňová vratka (§ 15 ZDP):"}
                 </span>
-                <span className="font-mono font-bold text-sm text-emerald-300">
+                <span className="font-mono font-bold text-sm text-emerald-300 whitespace-nowrap">
                   -{formatCzechNumber(monthlyIncomes.totalIncomeAndOffsets)} Kč/měs.
                 </span>
               </div>
+            </div>
 
-              <div className="p-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30">
-                <span className="text-[11px] text-emerald-200 font-bold block flex items-center gap-1">
-                  <Coins className="w-3.5 h-3.5" />
-                  Celková tvorba vlastního majetku:
-                </span>
-                <span className="font-mono font-bold text-sm text-emerald-100">
-                  +{formatCzechNumber(equity.totalMonthlyEquityCreated)} Kč/měs.
-                </span>
-                <span className="text-[10px] text-emerald-200 block mt-0.5">
-                  jistina ({formatCzechNumber(equity.monthlyPrincipalRepaid)} Kč) + růst ({formatCzechNumber(equity.monthlyAppreciationCzk)} Kč)
-                </span>
-              </div>
+            <div className="text-[11px] text-emerald-200 flex items-center gap-1.5 pt-0.5">
+              <Coins className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>
+                Současně tvoříte vlastní majetek tempem{' '}
+                <strong className="font-mono text-white">+{formatCzechNumber(equity.totalMonthlyEquityCreated)} Kč/měs.</strong>{' '}
+                (jistina + odhadovaný růst hodnoty bytu).
+              </span>
             </div>
           </div>
         </section>
@@ -1843,27 +1772,14 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
             </div>
           </div>
 
-          {/* Refinancing Mechanism Explanation Card */}
-          <div className="p-4 rounded-xl bg-paper/70 border border-hairline text-xs space-y-2">
-            <h4 className="font-bold text-navy flex items-center gap-1.5">
-              <Percent className="w-4 h-4 flex-shrink-0" />
-              <span>Matematika refinancování zpět na 30 let:</span>
-            </h4>
-            <p className="text-ink-muted leading-relaxed">
+          {/* Refinancing Mechanism Summary */}
+          <div className="p-3.5 rounded-xl bg-paper/70 border border-hairline text-xs text-ink-muted flex items-start gap-2 leading-relaxed">
+            <Percent className="w-4 h-4 text-navy flex-shrink-0 mt-0.5" />
+            <span>
               Za první 3 roky splatíte{' '}
-              <strong className="text-ink">
-                {formatCzechNumber(mortgage.principalPaid36Months)} Kč jistiny
-              </strong>
-              . Dluh bance klesne z {formatCzechNumber(mortgage.loanAmount)} Kč na{' '}
-              <strong className="text-ink">{formatCzechNumber(mortgage.remainingBalance36Months)} Kč</strong>.
-              Při konci 3leté fixace se tento snížený zůstatek refinancuje znovu na 30 let (360 měsíců).
-              Tím měsíční splátka hypotéky {mortgage.monthlyMortgagePaymentDrop >= 0 ? 'klesne' : 'vzroste'} o{' '}
-              <strong className={mortgage.monthlyMortgagePaymentDrop >= 0 ? 'text-price-tier1' : 'text-rose-700'}>
-                {formatCzechNumber(Math.abs(mortgage.monthlyMortgagePaymentDrop))} Kč měsíčně
-              </strong>{' '}
-              (z {formatCzechNumber(mortgage.monthlyPayment)} Kč na{' '}
-              {formatCzechNumber(mortgage.refinancedMonthlyPayment)} Kč).
-            </p>
+              <strong className="text-ink">{formatCzechNumber(mortgage.principalPaid36Months)} Kč</strong> jistiny;
+              po konci 3leté fixace se zbylý dluh ({formatCzechNumber(mortgage.remainingBalance36Months)} Kč) rozloží znovu na 30 let.
+            </span>
           </div>
 
           {/* Mobile Grouped Comparison (< md): shared column header without repeating labels per row */}
@@ -1967,24 +1883,19 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
             </table>
           </div>
 
-          {/* Subtle methodology strip directly beneath the 2029 comparison table */}
-          <div className="p-3 bg-paper/60 border border-hairline rounded-lg text-[11px] font-mono text-ink-muted leading-relaxed">
-            * Výpočet 2029 zahrnuje 2,5 % roční inflaci provozních nákladů{rentOutRoom ? ', vlaku i nájmu pokoje' : ' a vlaku'} ({formatCzechNumber(projection.operatingExpenses2029)} Kč/měs. provoz + vlak) a přepočtenou {rentOutRoom ? '70% daňovou vratku' : 'plnou 100% daňovou vratku'} z nižších úroků po refinancování ({formatCzechNumber(year4TaxRefund.monthlyRefund)} Kč/měs.).
-          </div>
-
-          {/* Bottom Conclusion Callout */}
+          {/* Bottom Conclusion Callout + Compact Methodology Note */}
           <div className="p-4 rounded-xl bg-paper border border-hairline flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="space-y-1">
-              <span className="font-bold text-xs uppercase tracking-wider text-navy">
+            <div className="space-y-1.5">
+              <span className="font-bold text-xs uppercase tracking-wider text-navy block">
                 Závěr případové studie
               </span>
               <p className="text-xs text-ink-muted max-w-2xl leading-relaxed">
-                Zatímco nájem v Praze v čase neustále stoupá s inflací a po 30 letech vám nezůstane nic,
-                vlastní byt v Lovosicích u nádraží fixuje hlavní náklad, vytváří majetek a díky
-                refinancování a růstu mezd klesne jeho zátěž na rozpočet ze{' '}
-                <strong>{projection.wageShare2026Percent.toFixed(1)} %</strong> na pouhých{' '}
-                <strong>{projection.wageShare2029Percent.toFixed(1)} %</strong> vaší mzdy
-                {rentOutRoom ? ' (při spolubydlení se 2 lidmi v bytě).' : ' (při bydlení o samotě).'}
+                Na rozdíl od rostoucího nájmu v Praze vlastní byt v Lovosicích fixuje hlavní výdaj a tvoří majetek;
+                po 3 letech klesne zátěž na{' '}
+                <strong>{projection.wageShare2029Percent.toFixed(1)} %</strong> vaší mzdy.
+              </p>
+              <p className="text-[10.5px] font-mono text-ink-muted">
+                * Projekce 2029 zahrnuje 2,5% roční inflaci provozu a vlaku ({formatCzechNumber(projection.operatingExpenses2029)} Kč/měs.) i přepočet daňové vratky ({formatCzechNumber(year4TaxRefund.monthlyRefund)} Kč/měs.).
               </p>
             </div>
 

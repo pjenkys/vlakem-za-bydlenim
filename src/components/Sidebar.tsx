@@ -132,14 +132,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Prague-Exclusive Settings Bar */}
         {activeHub.id === 'praha' && (
           <div className="bg-navy/5 border border-navy/15 rounded-xl p-2.5 sm:p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-bold text-navy uppercase tracking-wider flex items-center gap-1.5">
-                <Train className="w-3.5 h-3.5 text-navy flex-shrink-0" />
-                <span>Nastavení Prahy</span>
-              </span>
-              <span className="text-[10px] font-mono font-semibold text-navy/80 bg-white px-1.5 py-0.5 rounded border border-navy/10 whitespace-nowrap">
-                9 pražských nádraží
-              </span>
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-navy uppercase tracking-wider">
+              <Train className="w-3.5 h-3.5 text-navy flex-shrink-0" />
+              <span>Nastavení Prahy</span>
             </div>
 
             {/* Target Station Selector */}
@@ -157,7 +152,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
               {pragueTargetMode === 'first' && (
                 <p className="text-[10.5px] text-navy/90 font-medium leading-tight pt-0.5">
-                  ℹ️ Zobrazuje čas a název první pražské stanice na trase (např. Lovosice → Praha-Podbaba).
+                  Čas do první pražské stanice na trase (např. Lovosice → Podbaba).
                 </p>
               )}
             </div>
@@ -165,9 +160,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Detailed Map Toggle */}
             <div className="pt-2 border-t border-navy/10 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <span className="text-xs font-bold text-ink block">Detailní mapa (+32 mezilehlých stanic)</span>
-                <span className="text-[10.5px] text-ink-muted block leading-tight">
-                  Zobrazí i menší koridorové stanice (Bohušovice, Pečky, Čerčany…)
+                <span className="text-xs font-bold text-ink block">Detailní mapa (+32 stanic)</span>
+                <span className="text-[10.5px] text-ink-muted block truncate">
+                  Mezilehlé koridorové stanice (Bohušovice, Pečky, Čerčany…)
                 </span>
               </div>
 
@@ -462,7 +457,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div className="flex items-center gap-1.5 font-mono font-bold text-navy flex-wrap">
                     <Train className="w-3.5 h-3.5 flex-shrink-0" />
                     <span className="whitespace-nowrap">{connection.durationMin} min</span>
-                    {activeHub.id === 'praha' && (
+                    {activeHub.id === 'praha' && (pragueTargetMode === 'first' || resolved?.requiresPragueTransfer) && (
                       <span className="text-[10px] font-sans font-medium text-navy/80 bg-navy/5 px-1.5 py-0.5 rounded border border-navy/15 whitespace-nowrap">
                         → {resolved?.targetStationShortName || connection.terminus}
                       </span>
