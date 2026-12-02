@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Maximize2, Crosshair } from 'lucide-react';
+import { Maximize2, Crosshair, ChevronUp, ChevronDown } from 'lucide-react';
 import { Station, HubInfo, HousingMode, ApartmentSize, APARTMENT_SIZE_MAP, PragueTargetMode, PragueStationId, TrainConnection } from '../types';
 import { getPriceColor, getStationPricePerSqm, formatCzechNumber, PRICE_TIERS } from '../utils/calculations';
 import { PRAGUE_STATIONS, PRAGUE_STATION_IDS } from '../data/pragueStations';
@@ -23,6 +23,11 @@ interface StationMapProps {
   resolvedConnectionsMap?: Map<string, TrainConnection | ResolvedPragueConnection>;
 }
 
+const PRAGUE_DETAIL_BOUNDS: [number, number][] = [
+  [49.68, 13.70],
+  [50.56, 15.35],
+];
+
 export const StationMap: React.FC<StationMapProps> = ({
   stations,
   filteredStationIds,
@@ -42,6 +47,11 @@ export const StationMap: React.FC<StationMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
 
+  // Collapsible legend: collapsed by default on mobile & narrow tablet panes, expanded on desktop
+  const [legendOpen, setLegendOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
   // Dedicated LayerGroups
   const halosLayerRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
@@ -51,6 +61,80 @@ export const StationMap: React.FC<StationMapProps> = ({
 
   // Keep references to marker instances to manage hover and tooltips cleanly
   const stationMarkersRef = useRef<Map<string, L.CircleMarker>>(new Map());
+
+  // Deferred bounds fit when map container is hidden (e.g. mobile "Seznam" tab)
+  const pendingFitRef = useRef<'hub' | 'prague-detail' | null>(
+    activeHub.id === 'praha' && pragueDetailMode ? 'prague-detail' : 'hub'
+  );
+
+  const isMapVisible = useCallback(() => {
+    const el = mapContainerRef.current;
+    return !!mapRef.current && !!el && el.clientWidth > 80 && el.clientHeight > 80;
+  }, []);
+
+  const fitBoundsSafely = useCallback(
+    (boundsExpr: L.LatLngBounds | [number, number][], animate: boolean = true): boolean => {
+      if (!isMapVisible() || !mapRef.current || !mapContainerRef.current) {
+        return false;
+      }
+
+      const bounds = boundsExpr instanceof L.LatLngBounds ? boundsExpr : L.latLngBounds(boundsExpr);
+      if (!bounds.isValid()) return false;
+
+      const minDim = Math.min(mapContainerRef.current.clientWidth, mapContainerRef.current.clientHeight);
+      const pad = Math.min(36, Math.max(16, Math.floor(minDim * 0.07)));
+
+      mapRef.current.invalidateSize({ animate: false });
+      if (animate) {
+        mapRef.current.flyToBounds(bounds, { padding: [pad, pad], duration: 0.8 });
+      } else {
+        mapRef.current.fitBounds(bounds, { padding: [pad, pad], animate: false });
+      }
+      return true;
+    },
+    [isMapVisible]
+  );
+
+  // Helper: Zoom to entire Czech Republic
+  const fitCzechRepublic = useCallback(() => {
+    const allCoords = stations.map((s) => s.coords);
+    if (allCoords.length === 0) return;
+    fitBoundsSafely(allCoords, true);
+  }, [stations, fitBoundsSafely]);
+
+  // Helper: Zoom to active hub and its connected commuter catchment
+  const fitActiveHubArea = useCallback(
+    (animate: boolean = true): boolean => {
+      if (activeHub.id === 'praha' && pragueDetailMode) {
+        return fitBoundsSafely(PRAGUE_DETAIL_BOUNDS, animate);
+      }
+
+      const connectedCoords = stations
+        .filter((s) => s.connections[activeHub.id] && (!s.isDetailOnly || pragueDetailMode))
+        .map((s) => s.coords);
+
+      if (connectedCoords.length === 0) return false;
+      connectedCoords.push(activeHub.coords);
+      return fitBoundsSafely(connectedCoords, animate);
+    },
+    [activeHub.id, activeHub.coords, pragueDetailMode, stations, fitBoundsSafely]
+  );
+
+  const flushPendingFit = useCallback(() => {
+    if (!isMapVisible() || !mapRef.current) return;
+    mapRef.current.invalidateSize({ animate: false });
+
+    const pending = pendingFitRef.current;
+    if (!pending) return;
+
+    if (pending === 'prague-detail') {
+      if (fitBoundsSafely(PRAGUE_DETAIL_BOUNDS, false)) {
+        pendingFitRef.current = null;
+      }
+    } else if (fitActiveHubArea(false)) {
+      pendingFitRef.current = null;
+    }
+  }, [isMapVisible, fitBoundsSafely, fitActiveHubArea]);
 
   // 1. Initialize Map ONCE
   useEffect(() => {
@@ -92,44 +176,108 @@ export const StationMap: React.FC<StationMapProps> = ({
     hubLayerRef.current = hubLayer;
     mapRef.current = map;
 
+    // Fit initial hub immediately if map container is already visible
+    flushPendingFit();
+
     return () => {
       map.remove();
       mapRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Invalidate map size when mobile tab changes or window resizes
+  // Watch container resize / reveal (handles mobile tab switch and viewport changes safely)
   useEffect(() => {
-    if (mapRef.current) {
-      setTimeout(() => {
-        mapRef.current?.invalidateSize();
-      }, 100);
-    }
-  }, [activeMobileTab]);
+    const el = mapContainerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
 
-  // 2. Fly to active hub area whenever activeHub changes
+    const observer = new ResizeObserver(() => {
+      flushPendingFit();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [flushPendingFit]);
+
+  // Also trigger invalidateSize + pending fit when mobile tab switches to 'map'
+  useEffect(() => {
+    if (activeMobileTab === 'map') {
+      const timer = setTimeout(() => {
+        flushPendingFit();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [activeMobileTab, flushPendingFit]);
+
+  // 2. Fly to active hub area whenever activeHub changes (safe when map hidden)
   const prevHubIdRef = useRef<string>(activeHub.id);
   useEffect(() => {
-    if (!mapRef.current) return;
     if (prevHubIdRef.current !== activeHub.id) {
       prevHubIdRef.current = activeHub.id;
-      fitActiveHubArea();
+      pendingFitRef.current = activeHub.id === 'praha' && pragueDetailMode ? 'prague-detail' : 'hub';
+      if (isMapVisible()) {
+        const fitted = fitActiveHubArea(true);
+        if (fitted) pendingFitRef.current = null;
+      }
     }
-  }, [activeHub.id]);
+  }, [activeHub.id, pragueDetailMode, isMapVisible, fitActiveHubArea]);
 
   // 2b. Fly to Central Bohemian commuter network when Prague Detailed Mode is toggled
+  const prevDetailModeRef = useRef<boolean>(pragueDetailMode);
   useEffect(() => {
-    if (!mapRef.current) return;
-    if (activeHub.id === 'praha' && pragueDetailMode) {
-      mapRef.current.flyToBounds(
-        [
-          [49.68, 13.70],
-          [50.56, 15.35],
-        ],
-        { padding: [30, 30], duration: 1.0 }
-      );
+    if (prevDetailModeRef.current !== pragueDetailMode) {
+      prevDetailModeRef.current = pragueDetailMode;
+      if (activeHub.id === 'praha') {
+        pendingFitRef.current = pragueDetailMode ? 'prague-detail' : 'hub';
+        if (isMapVisible()) {
+          const fitted = pragueDetailMode
+            ? fitBoundsSafely(PRAGUE_DETAIL_BOUNDS, true)
+            : fitActiveHubArea(true);
+          if (fitted) pendingFitRef.current = null;
+        }
+      }
     }
-  }, [pragueDetailMode, activeHub.id]);
+  }, [pragueDetailMode, activeHub.id, isMapVisible, fitBoundsSafely, fitActiveHubArea]);
+
+  // 2.5. Clamp Leaflet tooltips inside the visible map container on narrow mobile screens
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const handleTooltipOpen = (e: L.TooltipEvent) => {
+      const el = e.tooltip.getElement();
+      const container = map.getContainer();
+      if (!el || !container) return;
+
+      el.style.marginLeft = '';
+      el.style.marginTop = '';
+
+      requestAnimationFrame(() => {
+        if (!el.isConnected) return;
+        const elRect = el.getBoundingClientRect();
+        const cRect = container.getBoundingClientRect();
+        const pad = 10;
+
+        let dx = 0;
+        if (elRect.right > cRect.right - pad) {
+          dx = cRect.right - pad - elRect.right;
+        } else if (elRect.left < cRect.left + pad) {
+          dx = cRect.left + pad - elRect.left;
+        }
+        if (dx !== 0) {
+          el.style.marginLeft = `${Math.round(dx)}px`;
+        }
+
+        if (elRect.top < cRect.top + pad) {
+          el.style.marginTop = `${Math.round(cRect.top + pad - elRect.top)}px`;
+        }
+      });
+    };
+
+    map.on('tooltipopen', handleTooltipOpen);
+    return () => {
+      map.off('tooltipopen', handleTooltipOpen);
+    };
+  }, []);
 
   // 3. Render Hub reference pin (used for non-Prague hubs)
   useEffect(() => {
@@ -141,7 +289,6 @@ export const StationMap: React.FC<StationMapProps> = ({
       return;
     }
 
-    // Custom pure HTML/SVG divIcon for Hub
     const hubIcon = L.divIcon({
       className: 'hub-pin-container',
       html: `
@@ -257,16 +404,14 @@ export const StationMap: React.FC<StationMapProps> = ({
     stationMarkersRef.current.clear();
 
     const isDetailPrague = activeHub.id === 'praha' && pragueDetailMode;
+    const isTouchViewport = typeof window !== 'undefined' && window.innerWidth < 768;
     const haloRadius = isDetailPrague ? 1700 : 3500;
     const filteredHaloRadius = isDetailPrague ? 1400 : 3000;
-    const dotRadiusBase = isDetailPrague ? 5.5 : 7;
-    const dotRadiusActive = isDetailPrague ? 7.5 : 9;
+    const dotRadiusBase = isDetailPrague ? (isTouchViewport ? 6.5 : 5.5) : (isTouchViewport ? 8.5 : 7);
+    const dotRadiusActive = isDetailPrague ? (isTouchViewport ? 8.5 : 7.5) : (isTouchViewport ? 10.5 : 9);
 
     stations.forEach((station) => {
-      // Exclude hub itself from station dots
       if (station.id === activeHub.id) return;
-
-      // In normal mode, do not render detail-only stations
       if (station.isDetailOnly && !isDetailPrague) return;
 
       const connection = station.connections[activeHub.id];
@@ -279,7 +424,6 @@ export const StationMap: React.FC<StationMapProps> = ({
       const priceColor = getPriceColor(pricePerSqm, mode);
 
       if (isConnected) {
-        // A) Halo Layer (L.circle with radius 1700m or 3500m, interactive: false)
         if (passesFilter) {
           const halo = L.circle(station.coords, {
             radius: haloRadius,
@@ -293,7 +437,6 @@ export const StationMap: React.FC<StationMapProps> = ({
           });
           halosLayerRef.current?.addLayer(halo);
         } else {
-          // Filtered out halo (faint gray)
           const halo = L.circle(station.coords, {
             radius: filteredHaloRadius,
             fillColor: '#9CA3AF',
@@ -304,7 +447,6 @@ export const StationMap: React.FC<StationMapProps> = ({
           halosLayerRef.current?.addLayer(halo);
         }
 
-        // B) Crisp Station Dot (L.circleMarker, interactive: true)
         const dotRadius = isSelected || isHovered ? dotRadiusActive : dotRadiusBase;
         const dotColor = passesFilter ? priceColor : '#9CA3AF';
         const dotOpacity = passesFilter ? 1.0 : 0.35;
@@ -322,7 +464,6 @@ export const StationMap: React.FC<StationMapProps> = ({
           marker.bringToFront();
         }
 
-        // Tooltip
         const rawResolved = activeHub.id === 'praha' ? resolvedConnectionsMap?.get(station.id) : undefined;
         const resolved = isResolvedPragueConnection(rawResolved) ? rawResolved : undefined;
         const durationMin = resolved ? resolved.durationMin : connection.durationMin;
@@ -368,6 +509,7 @@ export const StationMap: React.FC<StationMapProps> = ({
         });
 
         marker.on('click', () => {
+          marker.closeTooltip();
           onSelectStation(station.id);
         });
 
@@ -382,7 +524,6 @@ export const StationMap: React.FC<StationMapProps> = ({
         markersLayerRef.current?.addLayer(marker);
         stationMarkersRef.current.set(station.id, marker);
       } else {
-        // C) Station not connected to this hub (neutral subtle dot to preserve nationwide rail geography)
         const marker = L.circleMarker(station.coords, {
           radius: 5,
           fillColor: '#6B7280',
@@ -416,6 +557,8 @@ export const StationMap: React.FC<StationMapProps> = ({
     pragueDetailMode,
     pragueTargetMode,
     resolvedConnectionsMap,
+    onSelectStation,
+    onHoverStation,
   ]);
 
   // 5. Draw Corridor line to Hub when station is hovered or selected
@@ -450,7 +593,6 @@ export const StationMap: React.FC<StationMapProps> = ({
       }
     }
 
-    // Draw crisp corridor polyline
     const line = L.polyline(polylineCoords, {
       color: '#1B365D',
       weight: 2.5,
@@ -462,99 +604,99 @@ export const StationMap: React.FC<StationMapProps> = ({
     corridorsLayerRef.current.addLayer(line);
   }, [hoveredStationId, selectedStationId, stations, activeHub, resolvedConnectionsMap]);
 
-  // Helper: Zoom to fit entire Czech Republic
-  const fitCzechRepublic = () => {
-    if (!mapRef.current) return;
-    const allCoords = stations.map((s) => s.coords);
-    const bounds = L.latLngBounds(allCoords);
-    mapRef.current.flyToBounds(bounds, { padding: [30, 30], duration: 1.0 });
-  };
-
-  // Helper: Zoom to active hub and its connected commuter catchment
-  const fitActiveHubArea = () => {
-    if (!mapRef.current) return;
-    if (activeHub.id === 'praha' && pragueDetailMode) {
-      mapRef.current.flyToBounds(
-        [
-          [49.68, 13.70],
-          [50.56, 15.35],
-        ],
-        { padding: [30, 30], duration: 1.0 }
-      );
-      return;
-    }
-
-    const connectedCoords = stations
-      .filter((s) => s.connections[activeHub.id])
-      .map((s) => s.coords);
-
-    if (connectedCoords.length > 0) {
-      connectedCoords.push(activeHub.coords);
-      const bounds = L.latLngBounds(connectedCoords);
-      mapRef.current.flyToBounds(bounds, { padding: [40, 40], duration: 1.0 });
-    }
-  };
-
   return (
     <div className="relative w-full h-full flex-1 overflow-hidden">
       {/* Leaflet Map Div */}
       <div ref={mapContainerRef} className="w-full h-full z-10" />
 
       {/* Top-Right Floating Map Controls */}
-      <div className="absolute top-4 right-4 z-20 flex flex-col gap-2">
+      <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 flex flex-col gap-1.5 sm:gap-2">
         <button
+          type="button"
           onClick={fitCzechRepublic}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-white text-ink text-xs font-semibold rounded-lg border border-hairline shadow-md hover:bg-paper hover:text-navy transition-all"
+          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-white text-ink text-[11px] sm:text-xs font-semibold rounded-lg border border-hairline shadow-md hover:bg-paper hover:text-navy transition-all whitespace-nowrap"
           title="Zobrazit celou Českou republiku"
         >
-          <Maximize2 className="w-3.5 h-3.5 text-navy" />
+          <Maximize2 className="w-3.5 h-3.5 text-navy flex-shrink-0" />
           <span>Celá ČR</span>
         </button>
 
         <button
-          onClick={fitActiveHubArea}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-white text-ink text-xs font-semibold rounded-lg border border-hairline shadow-md hover:bg-paper hover:text-navy transition-all"
+          type="button"
+          onClick={() => fitActiveHubArea(true)}
+          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-white text-ink text-[11px] sm:text-xs font-semibold rounded-lg border border-hairline shadow-md hover:bg-paper hover:text-navy transition-all whitespace-nowrap"
           title={`Zobrazit spádovou oblast ${activeHub.toLabel}`}
         >
-          <Crosshair className="w-3.5 h-3.5 text-navy" />
+          <Crosshair className="w-3.5 h-3.5 text-navy flex-shrink-0" />
           <span>Okolí {activeHub.label}</span>
         </button>
       </div>
 
-      {/* Bottom-Right Floating Semantic Legend */}
-      <div className="absolute bottom-6 right-4 z-20 bg-white/95 backdrop-blur-xs p-3.5 rounded-xl border border-hairline shadow-lg max-w-[280px] pointer-events-auto">
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-hairline">
-          <span className="text-xs font-bold text-ink uppercase tracking-wider">
-            Cena za m² ({mode === 'buy' ? 'Koupě' : 'Nájem'})
-          </span>
-          <span className="text-[10px] text-ink-muted font-medium">Hladina</span>
-        </div>
+      {/* Bottom-Right Floating Semantic Legend (collapsible for mobile & narrow panes) */}
+      <div className="absolute bottom-6 right-3 sm:right-4 z-20 pointer-events-auto">
+        {legendOpen ? (
+          <div className="bg-white/95 backdrop-blur-sm p-3 sm:p-3.5 rounded-xl border border-hairline shadow-lg max-w-[260px] sm:max-w-[280px]">
+            <button
+              type="button"
+              onClick={() => setLegendOpen(false)}
+              className="w-full flex items-center justify-between gap-2 pb-2 mb-2 border-b border-hairline text-left group"
+              title="Skrýt legendu"
+            >
+              <span className="text-[11px] sm:text-xs font-bold text-ink uppercase tracking-wider">
+                Cena za m² ({mode === 'buy' ? 'Koupě' : 'Nájem'})
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] text-ink-muted font-medium group-hover:text-navy">
+                <span>Skrýt</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </span>
+            </button>
 
-        <div className="space-y-1.5 text-xs">
-          {PRICE_TIERS.map((tier) => {
-            const label = mode === 'buy' ? tier.buyLabel : tier.rentLabel;
-            return (
-              <div key={tier.hex} className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-3 h-3 rounded-full flex-shrink-0 shadow-2xs"
-                    style={{ backgroundColor: tier.hex }}
-                  />
-                  <span className="text-[11px] text-ink font-medium">{tier.name}</span>
-                </div>
-                <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
-                  {label}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+            <div className="space-y-1.5 text-xs">
+              {PRICE_TIERS.map((tier) => {
+                const label = mode === 'buy' ? tier.buyLabel : tier.rentLabel;
+                return (
+                  <div key={tier.hex} className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full flex-shrink-0 shadow-sm"
+                        style={{ backgroundColor: tier.hex }}
+                      />
+                      <span className="text-[11px] text-ink font-medium">{tier.name}</span>
+                    </div>
+                    <span className="font-mono text-[11px] font-semibold text-ink tabular-nums whitespace-nowrap">
+                      {label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
 
-        <div className="mt-2.5 pt-2 border-t border-hairline text-[10px] text-ink-muted leading-tight">
-          {activeHub.id === 'praha' && pragueDetailMode
-            ? 'Kruhový halo znázorňuje cenový perimetr do 1,7 km v detailním režimu.'
-            : 'Kruhový halo znázorňuje cenový perimetr do 3,5 km od železniční stanice.'}
-        </div>
+            <div className="mt-2.5 pt-2 border-t border-hairline text-[10px] text-ink-muted leading-tight">
+              {activeHub.id === 'praha' && pragueDetailMode
+                ? 'Kruhový halo znázorňuje cenový perimetr do 1,7 km v detailním režimu.'
+                : 'Kruhový halo znázorňuje cenový perimetr do 3,5 km od železniční stanice.'}
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setLegendOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-lg border border-hairline shadow-md hover:bg-paper text-xs font-semibold text-ink transition-all"
+            title="Zobrazit cenovou legendu"
+          >
+            <div className="flex items-center -space-x-1">
+              {PRICE_TIERS.map((tier) => (
+                <span
+                  key={tier.hex}
+                  className="w-2.5 h-2.5 rounded-full ring-1 ring-white"
+                  style={{ backgroundColor: tier.hex }}
+                />
+              ))}
+            </div>
+            <span className="text-[11px] font-bold text-ink">Legenda</span>
+            <ChevronUp className="w-3.5 h-3.5 text-ink-muted" />
+          </button>
+        )}
       </div>
     </div>
   );

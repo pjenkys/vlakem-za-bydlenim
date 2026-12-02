@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { List, Map as MapIcon } from 'lucide-react';
 import { HubId, HousingMode, ApartmentSize, FilterState, PragueTargetMode, TrainConnection } from './types';
 import { HUBS } from './data/hubs';
 import { STATIONS } from './data/stations';
@@ -218,7 +219,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-paper text-ink font-sans">
+    <div className="flex flex-col h-screen supports-[height:100dvh]:h-dvh w-full overflow-hidden bg-paper text-ink font-sans">
       {/* Header Bar */}
       <Header
         currentView={currentView}
@@ -230,68 +231,111 @@ export function App() {
         apartmentSize={apartmentSize}
         onApartmentSizeChange={setApartmentSize}
         onOpenAbout={() => setIsAboutOpen(true)}
-        activeMobileTab={mobileTab}
-        onMobileTabChange={setMobileTab}
       />
 
       {/* Main View: Case Study or Map Split */}
       {currentView === 'case-study' ? (
-        <CaseStudyPage onBackToMap={() => handleViewChange('map')} />
+        <CaseStudyPage
+          onBackToMap={() => {
+            setSelectedStationId(null);
+            handleViewChange('map');
+          }}
+        />
       ) : (
-        <main className="flex-1 flex flex-col md:flex-row relative overflow-hidden">
-          {/* Left Sidebar (Desktop: always visible; Mobile: visible when mobileTab === 'list') */}
-          <div
-            className={`h-full flex-shrink-0 ${
-              mobileTab === 'list' ? 'flex w-full md:w-auto' : 'hidden md:flex'
-            }`}
-          >
-            <Sidebar
-              stations={filteredStations}
-              allEligibleCount={eligibleStations.length}
-              activeHub={currentHub}
-              mode={mode}
-              apartmentSize={apartmentSize}
-              filters={filters}
-              onFilterChange={handleFilterChange}
-              onResetFilters={handleResetFilters}
-              isFiltered={isFiltered}
-              selectedStationId={selectedStationId}
-              onSelectStation={handleSelectStation}
-              hoveredStationId={hoveredStationId}
-              onHoverStation={setHoveredStationId}
-              onOpenCaseStudy={() => handleViewChange('case-study')}
-              pragueTargetMode={pragueTargetMode}
-              onPragueTargetModeChange={setPragueTargetMode}
-              pragueDetailMode={pragueDetailMode}
-              onPragueDetailModeChange={handlePragueDetailModeChange}
-              resolvedConnectionsMap={resolvedConnectionsMap}
-            />
-          </div>
+        <>
+          <main className="flex-1 min-h-0 flex flex-col md:flex-row relative overflow-hidden">
+            {/* Left Sidebar (Desktop: always visible; Mobile: visible when mobileTab === 'list') */}
+            <div
+              className={`h-full min-h-0 flex-shrink-0 ${
+                mobileTab === 'list' ? 'flex w-full md:w-auto' : 'hidden md:flex'
+              }`}
+            >
+              <Sidebar
+                stations={filteredStations}
+                allEligibleCount={eligibleStations.length}
+                activeHub={currentHub}
+                mode={mode}
+                apartmentSize={apartmentSize}
+                filters={filters}
+                onFilterChange={handleFilterChange}
+                onResetFilters={handleResetFilters}
+                isFiltered={isFiltered}
+                selectedStationId={selectedStationId}
+                onSelectStation={handleSelectStation}
+                hoveredStationId={hoveredStationId}
+                onHoverStation={setHoveredStationId}
+                onOpenCaseStudy={() => handleViewChange('case-study')}
+                pragueTargetMode={pragueTargetMode}
+                onPragueTargetModeChange={setPragueTargetMode}
+                pragueDetailMode={pragueDetailMode}
+                onPragueDetailModeChange={handlePragueDetailModeChange}
+                resolvedConnectionsMap={resolvedConnectionsMap}
+              />
+            </div>
 
-          {/* Right Panel Map (Desktop: always visible; Mobile: visible when mobileTab === 'map') */}
-          <div
-            className={`h-full flex-1 relative ${
-              mobileTab === 'map' ? 'block w-full' : 'hidden md:block'
-            }`}
+            {/* Right Panel Map (Desktop: always visible; Mobile: visible when mobileTab === 'map') */}
+            <div
+              className={`h-full min-h-0 flex-1 relative ${
+                mobileTab === 'map' ? 'block w-full' : 'hidden md:block'
+              }`}
+            >
+              <StationMap
+                stations={STATIONS}
+                filteredStationIds={filteredStationIds}
+                activeHub={currentHub}
+                mode={mode}
+                apartmentSize={apartmentSize}
+                selectedStationId={selectedStationId}
+                onSelectStation={handleSelectStation}
+                hoveredStationId={hoveredStationId}
+                onHoverStation={setHoveredStationId}
+                activeMobileTab={mobileTab}
+                pragueTargetMode={pragueTargetMode}
+                onPragueTargetModeChange={setPragueTargetMode}
+                pragueDetailMode={pragueDetailMode}
+                resolvedConnectionsMap={resolvedConnectionsMap}
+              />
+            </div>
+          </main>
+
+          {/* Mobile Bottom Switcher: List vs Map (hidden on md+ where split view is active) */}
+          <nav
+            className="md:hidden flex-shrink-0 bg-white border-t border-hairline px-3 py-1.5 z-30 shadow-[0_-1px_4px_rgba(0,0,0,0.04)]"
+            aria-label="Přepínání seznamu a mapy"
           >
-            <StationMap
-              stations={STATIONS}
-              filteredStationIds={filteredStationIds}
-              activeHub={currentHub}
-              mode={mode}
-              apartmentSize={apartmentSize}
-              selectedStationId={selectedStationId}
-              onSelectStation={handleSelectStation}
-              hoveredStationId={hoveredStationId}
-              onHoverStation={setHoveredStationId}
-              activeMobileTab={mobileTab}
-              pragueTargetMode={pragueTargetMode}
-              onPragueTargetModeChange={setPragueTargetMode}
-              pragueDetailMode={pragueDetailMode}
-              resolvedConnectionsMap={resolvedConnectionsMap}
-            />
-          </div>
-        </main>
+            <div className="grid grid-cols-2 gap-1.5 bg-paper p-0.5 rounded-lg border border-hairline">
+              <button
+                type="button"
+                onClick={() => {
+                  if (mobileTab === 'list' && selectedStationId) {
+                    setSelectedStationId(null);
+                  }
+                  setMobileTab('list');
+                }}
+                className={`flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-semibold rounded-md transition-all whitespace-nowrap ${
+                  mobileTab === 'list'
+                    ? 'bg-navy text-white shadow-sm'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <List className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Seznam ({filteredStations.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileTab('map')}
+                className={`flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-semibold rounded-md transition-all whitespace-nowrap ${
+                  mobileTab === 'map'
+                    ? 'bg-navy text-white shadow-sm'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Mapa stanic</span>
+              </button>
+            </div>
+          </nav>
+        </>
       )}
 
       {/* About & Methodology Modal */}

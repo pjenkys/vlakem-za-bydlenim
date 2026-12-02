@@ -109,8 +109,11 @@ export const CaseStudyWalkingMap: React.FC = () => {
       }
     );
 
-    // Fit bounds to route
-    map.fitBounds(polyline.getBounds(), { padding: [45, 45] });
+    // Fit bounds to route with generous vertical padding so both permanent tooltips never clip
+    map.fitBounds(polyline.getBounds(), {
+      paddingTopLeft: [28, 72],
+      paddingBottomRight: [28, 68],
+    });
     mapRef.current = map;
 
     return () => {
@@ -120,10 +123,12 @@ export const CaseStudyWalkingMap: React.FC = () => {
   }, []);
 
   return (
-    <div className="relative w-full h-[280px] md:h-[320px] rounded-xl overflow-hidden border border-hairline shadow-sm">
-      <div ref={mapContainerRef} className="w-full h-full" />
-      <div className="absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-hairline shadow-sm text-xs font-semibold text-ink flex items-center gap-2">
-        <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
+    <div className="w-full rounded-xl overflow-hidden border border-hairline shadow-sm bg-white">
+      <div className="relative w-full h-[260px] sm:h-[290px] md:h-[310px]">
+        <div ref={mapContainerRef} className="w-full h-full" />
+      </div>
+      <div className="px-3 py-2 bg-paper/70 border-t border-hairline text-[11px] sm:text-xs font-semibold text-ink flex items-center gap-2">
+        <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse flex-shrink-0" />
         <span>Pěší trasa po rovině: <strong>210 m · 3 minuty</strong></span>
       </div>
     </div>

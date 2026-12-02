@@ -27,6 +27,27 @@ import {
 } from '../utils/calculations';
 import { StationDetail } from './StationDetail';
 import { STATIONS } from '../data/stations';
+import { CustomSelect, CustomSelectOption } from './CustomSelect';
+
+const PRAGUE_TARGET_OPTIONS: CustomSelectOption<PragueTargetMode>[] = [
+  { value: 'first', label: '⚡ První stanice v Praze (nejrychlejší vstup)', dividerAfter: true },
+  { value: 'hln', label: 'Praha hl.n. (výchozí · Metro C)' },
+  { value: 'masarykovo', label: 'Praha Masarykovo n. (Metro B)' },
+  { value: 'smichov', label: 'Praha-Smíchov (Metro B · Anděl)' },
+  { value: 'podbaba', label: 'Praha-Podbaba (Tram · Dejvice / P6)' },
+  { value: 'holesovice', label: 'Praha-Holešovice (Metro C · P7)' },
+  { value: 'liben', label: 'Praha-Libeň (Tram · Vysočany / Karlín)' },
+  { value: 'vysocany', label: 'Praha-Vysočany (Metro B · P9)' },
+  { value: 'vrsovice', label: 'Praha-Vršovice (Tram · P10 / Vinohrady)' },
+  { value: 'veleslavin', label: 'Praha-Veleslavín (Metro A · Letiště)' },
+];
+
+const SORT_OPTIONS: CustomSelectOption<SortOption>[] = [
+  { value: 'value', label: 'Nejlepší poměr cena/čas' },
+  { value: 'price', label: 'Nejlevnější m²' },
+  { value: 'time', label: 'Nejrychlejší dojezd' },
+  { value: 'savings', label: 'Největší úspora' },
+];
 
 interface SidebarProps {
   stations: Station[];
@@ -71,7 +92,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onPragueDetailModeChange,
   resolvedConnectionsMap,
 }) => {
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  // Default collapsed on mobile so station results are immediately visible above the fold
+  const [filtersCollapsed, setFiltersCollapsed] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
 
   // If a station is selected, render StationDetail (check filtered stations first, then all stations)
   const selectedStation = selectedStationId
@@ -82,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   if (selectedStation) {
     return (
-      <aside className="w-full md:w-[420px] lg:w-[440px] h-full flex flex-col bg-white border-r border-hairline overflow-hidden z-20 shadow-md">
+      <aside className="w-full md:w-[400px] lg:w-[440px] h-full flex flex-col bg-white border-r border-hairline overflow-hidden z-20 shadow-md">
         <StationDetail
           station={selectedStation}
           hub={activeHub}
@@ -102,18 +126,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const priceSliderStep = mode === 'buy' ? 5000 : 10;
 
   return (
-    <aside className="w-full md:w-[420px] lg:w-[440px] h-full flex flex-col bg-paper border-r border-hairline overflow-hidden z-20">
+    <aside className="w-full md:w-[400px] lg:w-[440px] h-full flex flex-col bg-paper border-r border-hairline overflow-y-auto md:overflow-hidden z-20">
       {/* Filters Header Accordion */}
-      <div className="bg-white border-b border-hairline p-4 space-y-3 shadow-xs">
+      <div className="bg-white border-b border-hairline p-3 sm:p-4 space-y-2.5 sm:space-y-3 shadow-sm flex-shrink-0">
         {/* Prague-Exclusive Settings Bar */}
         {activeHub.id === 'praha' && (
-          <div className="bg-navy/5 border border-navy/15 rounded-xl p-3 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-navy uppercase tracking-wider flex items-center gap-1.5">
-                <Train className="w-3.5 h-3.5 text-navy" />
+          <div className="bg-navy/5 border border-navy/15 rounded-xl p-2.5 sm:p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-bold text-navy uppercase tracking-wider flex items-center gap-1.5">
+                <Train className="w-3.5 h-3.5 text-navy flex-shrink-0" />
                 <span>Nastavení Prahy</span>
               </span>
-              <span className="text-[10px] font-mono font-semibold text-navy/80 bg-white px-1.5 py-0.5 rounded border border-navy/10">
+              <span className="text-[10px] font-mono font-semibold text-navy/80 bg-white px-1.5 py-0.5 rounded border border-navy/10 whitespace-nowrap">
                 9 pražských nádraží
               </span>
             </div>
@@ -123,26 +147,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <label className="text-[11px] font-semibold text-ink block">
                 Cílová stanice v Praze:
               </label>
-              <div className="relative">
-                <select
-                  value={pragueTargetMode}
-                  onChange={(e) => onPragueTargetModeChange?.(e.target.value as PragueTargetMode)}
-                  className="w-full bg-white border border-hairline text-ink font-semibold rounded-lg px-2.5 py-1.5 pr-8 text-xs appearance-none cursor-pointer hover:border-navy transition-colors focus:outline-none focus:ring-1 focus:ring-navy"
-                >
-                  <option value="first">⚡ První stanice v Praze (nejrychlejší vstup)</option>
-                  <option disabled>──────────</option>
-                  <option value="hln">Praha hl.n. (výchozí · Metro C)</option>
-                  <option value="masarykovo">Praha Masarykovo n. (Metro B)</option>
-                  <option value="smichov">Praha-Smíchov (Metro B · Anděl)</option>
-                  <option value="podbaba">Praha-Podbaba (Tram · Dejvice / P6)</option>
-                  <option value="holesovice">Praha-Holešovice (Metro C · P7)</option>
-                  <option value="liben">Praha-Libeň (Tram · Vysočany / Karlín)</option>
-                  <option value="vysocany">Praha-Vysočany (Metro B · P9)</option>
-                  <option value="vrsovice">Praha-Vršovice (Tram · P10 / Vinohrady)</option>
-                  <option value="veleslavin">Praha-Veleslavín (Metro A · Letiště)</option>
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-ink-muted absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
+              <CustomSelect
+                value={pragueTargetMode}
+                options={PRAGUE_TARGET_OPTIONS}
+                onChange={(val) => onPragueTargetModeChange?.(val)}
+                ariaLabel="Cílová stanice v Praze"
+                buttonClassName="px-2.5 py-1.5 text-xs"
+              />
 
               {pragueTargetMode === 'first' && (
                 <p className="text-[10.5px] text-navy/90 font-medium leading-tight pt-0.5">
@@ -152,15 +163,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
 
             {/* Detailed Map Toggle */}
-            <div className="pt-2 border-t border-navy/10 flex items-center justify-between">
-              <div>
+            <div className="pt-2 border-t border-navy/10 flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <span className="text-xs font-bold text-ink block">Detailní mapa (+32 mezilehlých stanic)</span>
-                <span className="text-[10.5px] text-ink-muted block">
+                <span className="text-[10.5px] text-ink-muted block leading-tight">
                   Zobrazí i menší koridorové stanice (Bohušovice, Pečky, Čerčany…)
                 </span>
               </div>
 
-              <label className="relative inline-flex items-center cursor-pointer ml-2">
+              <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
                 <input
                   type="checkbox"
                   checked={pragueDetailMode}
@@ -173,28 +184,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <button
+            type="button"
             onClick={() => setFiltersCollapsed(!filtersCollapsed)}
-            className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-navy hover:text-navy-dark transition-colors"
+            className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-navy hover:text-navy-dark transition-colors min-w-0"
           >
-            <Filter className="w-3.5 h-3.5" />
-            <span>Filtry dojezdu & rozpočtu</span>
+            <Filter className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="truncate">Filtry dojezdu &amp; rozpočtu</span>
             {filtersCollapsed ? (
-              <ChevronDown className="w-3.5 h-3.5 text-ink-muted" />
+              <ChevronDown className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
             ) : (
-              <ChevronUp className="w-3.5 h-3.5 text-ink-muted" />
+              <ChevronUp className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
             )}
           </button>
 
-          {isFiltered && (
+          {isFiltered ? (
             <button
+              type="button"
               onClick={onResetFilters}
-              className="flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:text-rose-900 transition-colors"
+              className="flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:text-rose-900 transition-colors flex-shrink-0 whitespace-nowrap"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Resetovat filtry</span>
             </button>
+          ) : (
+            filtersCollapsed && (
+              <span className="text-[10.5px] font-mono text-ink-muted flex-shrink-0 whitespace-nowrap">
+                ≤ {filters.maxDurationMin} min
+              </span>
+            )
           )}
         </div>
 
@@ -202,11 +221,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="space-y-3 pt-1 text-xs">
             {/* Travel Time Slider */}
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="font-semibold text-ink">
                   Max. dojezd vlakem {activeHub.toLabel}:
                 </span>
-                <span className="font-mono font-bold text-navy tabular-nums bg-paper px-1.5 py-0.5 rounded border border-hairline">
+                <span className="font-mono font-bold text-navy tabular-nums bg-paper px-1.5 py-0.5 rounded border border-hairline whitespace-nowrap flex-shrink-0">
                   {filters.maxDurationMin} min
                 </span>
               </div>
@@ -229,11 +248,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Price Slider */}
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="font-semibold text-ink">
                   Max. cena za m² ({APARTMENT_SIZE_MAP[apartmentSize].shortLabel}):
                 </span>
-                <span className="font-mono font-bold text-navy tabular-nums bg-paper px-1.5 py-0.5 rounded border border-hairline">
+                <span className="font-mono font-bold text-navy tabular-nums bg-paper px-1.5 py-0.5 rounded border border-hairline whitespace-nowrap flex-shrink-0">
                   {formatCzechNumber(currentPriceMax)} Kč/m²
                 </span>
               </div>
@@ -275,6 +294,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ).map(({ key, label }) => (
                   <button
                     key={key}
+                    type="button"
                     onClick={() => onFilterChange({ minFrequency: key })}
                     className={`py-1 text-[11px] font-semibold rounded transition-all ${
                       filters.minFrequency === key
@@ -304,6 +324,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ).map(({ key, label }) => (
                   <button
                     key={key}
+                    type="button"
                     onClick={() => onFilterChange({ lastTrain: key })}
                     className={`py-1 text-[11px] font-semibold rounded transition-all ${
                       filters.lastTrain === key
@@ -334,33 +355,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Summary Strip & Sorting */}
-      <div className="bg-paper px-4 py-2.5 border-b border-hairline flex items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-ink">
+      <div className="bg-paper px-3 sm:px-4 py-2 sm:py-2.5 border-b border-hairline flex items-center justify-between gap-2 text-xs flex-shrink-0">
+        <span className="font-semibold text-ink whitespace-nowrap">
           Nalezeno <strong className="font-mono text-navy font-bold">{stations.length}</strong> z {allEligibleCount} stanic
         </span>
 
-        <div className="flex items-center gap-1 text-[11px]">
+        <div className="flex items-center gap-1.5 text-[11px] min-w-0">
           <span className="text-ink-muted hidden sm:inline">Řazení:</span>
-          <div className="relative">
-            <select
-              value={filters.sort}
-              onChange={(e) => onFilterChange({ sort: e.target.value as SortOption })}
-              className="bg-white border border-hairline text-ink font-semibold rounded-md px-2 py-1 pr-6 appearance-none text-[11px] cursor-pointer hover:border-ink-muted transition-colors focus:outline-none"
-            >
-              <option value="value">Nejlepší poměr cena/čas</option>
-              <option value="price">Nejlevnější m²</option>
-              <option value="time">Nejrychlejší dojezd</option>
-              <option value="savings">Největší úspora</option>
-            </select>
-            <ChevronDown className="w-3 h-3 text-ink-muted absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <CustomSelect
+            value={filters.sort}
+            options={SORT_OPTIONS}
+            onChange={(val) => onFilterChange({ sort: val })}
+            ariaLabel="Řazení stanic"
+            buttonClassName="px-2 py-1 text-[11px] rounded-md"
+            menuAlign="right"
+            menuClassName="w-[210px]"
+          />
         </div>
       </div>
 
       {/* Station Cards List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <div className="md:flex-1 md:overflow-y-auto p-3 space-y-2">
         {stations.length === 0 ? (
-          <div className="bg-white rounded-xl border border-hairline p-8 text-center space-y-3 my-4 shadow-sm">
+          <div className="bg-white rounded-xl border border-hairline p-6 sm:p-8 text-center space-y-3 my-4 shadow-sm">
             <div className="w-10 h-10 rounded-full bg-paper mx-auto flex items-center justify-center text-ink-muted">
               <Filter className="w-5 h-5" />
             </div>
@@ -369,6 +386,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               Zkuste zvětšit maximální dojezdovou dobu, posunout cenový limit nebo povolit přestupní spoje.
             </p>
             <button
+              type="button"
               onClick={onResetFilters}
               className="px-4 py-2 bg-navy text-white text-xs font-semibold rounded-lg hover:bg-navy-dark transition-colors inline-flex items-center gap-1.5 shadow-sm"
             >
@@ -403,20 +421,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 mb-1.5">
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="font-bold text-sm text-ink tracking-tight group-hover:text-navy transition-colors flex items-center gap-1.5">
                       <span>{station.name}</span>
                     </h3>
                     <span className="text-[10px] text-ink-muted block">{station.region}</span>
                   </div>
 
-                  <div className="text-right">
-                    <div className="font-mono font-bold text-xs sm:text-sm text-navy tabular-nums">
+                  <div className="text-right flex-shrink-0">
+                    <div className="font-mono font-bold text-xs sm:text-sm text-navy tabular-nums whitespace-nowrap">
                       {formatCzechNumber(metrics.totalApartmentPrice)}&nbsp;Kč
                       {mode === 'rent' && <span className="text-[10px] font-normal text-ink-muted">/měs.</span>}
                     </div>
 
-                    <div className="flex items-center justify-end gap-1 text-[10px] text-ink-muted mt-0.5">
+                    <div className="flex items-center justify-end gap-1 text-[10px] text-ink-muted mt-0.5 whitespace-nowrap">
                       <div
                         className="w-2 h-2 rounded-full flex-shrink-0"
                         style={{ backgroundColor: metrics.colorHex }}
@@ -427,7 +445,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                     <div className="mt-1">
                       <span
-                        className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded border inline-block ${
+                        className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded border inline-block whitespace-nowrap ${
                           diffBadge.isPositive
                             ? 'bg-emerald-50 text-price-tier1 border-price-tier1/20'
                             : 'bg-rose-50 text-price-tier5 border-price-tier5/20'
@@ -440,23 +458,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
 
                 {/* Train details & timetable monospace strip */}
-                <div className="flex items-center justify-between text-[11px] pt-2 border-t border-hairline/80 gap-2">
+                <div className="flex flex-wrap items-center justify-between text-[11px] pt-2 border-t border-hairline/80 gap-x-2 gap-y-1">
                   <div className="flex items-center gap-1.5 font-mono font-bold text-navy flex-wrap">
                     <Train className="w-3.5 h-3.5 flex-shrink-0" />
-                    <span>{connection.durationMin} min</span>
+                    <span className="whitespace-nowrap">{connection.durationMin} min</span>
                     {activeHub.id === 'praha' && (
-                      <span className="text-[10px] font-sans font-medium text-navy/80 bg-navy/5 px-1.5 py-0.2 rounded border border-navy/15">
+                      <span className="text-[10px] font-sans font-medium text-navy/80 bg-navy/5 px-1.5 py-0.5 rounded border border-navy/15 whitespace-nowrap">
                         → {resolved?.targetStationShortName || connection.terminus}
                       </span>
                     )}
                     {resolved?.requiresPragueTransfer && (
-                      <span className="text-[9.5px] font-sans font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-900 border border-amber-200">
+                      <span className="text-[9.5px] font-sans font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 whitespace-nowrap">
                         Přestup v Praze
                       </span>
                     )}
                   </div>
 
-                  <div className="font-mono text-[10px] text-ink-muted flex-shrink-0 text-right">
+                  <div className="font-mono text-[10px] text-ink-muted flex-shrink-0 text-right whitespace-nowrap ml-auto">
                     <span>{connection.peakTrainsPerHour}×/hod</span>
                     <span className="mx-1">·</span>
                     <span title={`Poslední noční vlak ${activeHub.fromLabel}`}>posl. {connection.lastTrainFromHub}</span>

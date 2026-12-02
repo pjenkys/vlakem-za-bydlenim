@@ -43,6 +43,11 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   font-size: 12px;
   font-weight: 500;
+  width: max-content;
+  min-width: 168px;
+  max-width: min(240px, calc(100vw - 24px));
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .leaflet-tooltip-top.editorial-tooltip:before {
   border-top-color: #E4E0D8;

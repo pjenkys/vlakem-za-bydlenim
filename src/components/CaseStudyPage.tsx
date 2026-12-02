@@ -80,7 +80,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
   }, [purchasePrice]);
 
   // --- Operating Expenses State (defaults based on listing & Lovosice reality) ---
-  const [expensesCollapsed, setExpensesCollapsed] = useState(false);
+  const [isEditingExpenses, setIsEditingExpenses] = useState(false);
   const [hoaRepairFund, setHoaRepairFund] = useState(CASE_STUDY_LISTING.hoaRepairFundCzk);
   const [heatingAndHotWater, setHeatingAndHotWater] = useState(1800);
   const [waterAndSewer, setWaterAndSewer] = useState(700);
@@ -360,9 +360,80 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
     costInflationRate,
   ]);
 
+  const projectionRows = useMemo(() => {
+    const mortgageDrop = mortgage.monthlyMortgagePaymentDrop;
+    const netCostDrop = projection.netCost2026 - projection.netCost2029;
+    const disposableDiff = projection.disposableIncome2029 - projection.disposableIncome2026;
+
+    return [
+      {
+        id: 'balance',
+        label: 'Zůstatek hypotéky',
+        val2026: `${formatCzechNumber(mortgage.loanAmount)} Kč`,
+        val2029: `${formatCzechNumber(mortgage.remainingBalance36Months)} Kč`,
+        diffText: `-${formatCzechNumber(mortgage.principalPaid36Months)} Kč`,
+        isDiffPositive: true,
+      },
+      {
+        id: 'payment',
+        label: 'Splátka hypotéky',
+        val2026: `${formatCzechNumber(mortgage.monthlyPayment)} Kč`,
+        val2029: `${formatCzechNumber(mortgage.refinancedMonthlyPayment)} Kč`,
+        diffText:
+          mortgageDrop >= 0
+            ? `-${formatCzechNumber(mortgageDrop)} Kč/měs.`
+            : `+${formatCzechNumber(Math.abs(mortgageDrop))} Kč/měs.`,
+        isDiffPositive: mortgageDrop >= 0,
+      },
+      {
+        id: 'wage',
+        label: 'Čistá mzda',
+        val2026: `${formatCzechNumber(projection.wage2026Net)} Kč`,
+        val2029: `${formatCzechNumber(projection.wage2029Net)} Kč`,
+        diffText: `+${projection.wageGrowthTotalPercent.toFixed(1)} %`,
+        isDiffPositive: true,
+      },
+      {
+        id: 'netCost',
+        label: 'Čistý náklad (bydlení+vlak)',
+        sublabel: rentOutRoom ? 'Včetně spolubydlení (2 lidé v bytě)' : 'Bydlení o samotě (1 člověk)',
+        val2026: `${formatCzechNumber(projection.netCost2026)} Kč`,
+        val2029: `${formatCzechNumber(projection.netCost2029)} Kč`,
+        diffText:
+          netCostDrop >= 0
+            ? `-${formatCzechNumber(netCostDrop)} Kč`
+            : `+${formatCzechNumber(Math.abs(netCostDrop))} Kč`,
+        isDiffPositive: netCostDrop >= 0,
+      },
+      {
+        id: 'wageShare',
+        label: 'Podíl čistého nákladu z čisté mzdy',
+        val2026: `${projection.wageShare2026Percent.toFixed(1)} % mzdy`,
+        val2029: `${projection.wageShare2029Percent.toFixed(1)} % mzdy`,
+        diffText:
+          projection.wageShareDiffPoints <= 0
+            ? `${projection.wageShareDiffPoints.toFixed(1)} p.b. (${projection.wageShareRelativeDropPercent.toFixed(1)} % pokles)`
+            : `+${projection.wageShareDiffPoints.toFixed(1)} p.b.`,
+        isDiffPositive: projection.wageShareDiffPoints <= 0,
+        isHero: true,
+      },
+      {
+        id: 'disposable',
+        label: 'Zbývá na život po zaplacení',
+        val2026: `${formatCzechNumber(projection.disposableIncome2026)} Kč`,
+        val2029: `${formatCzechNumber(projection.disposableIncome2029)} Kč`,
+        diffText:
+          disposableDiff >= 0
+            ? `+${formatCzechNumber(disposableDiff)} Kč/měs.`
+            : `-${formatCzechNumber(Math.abs(disposableDiff))} Kč/měs.`,
+        isDiffPositive: disposableDiff >= 0,
+      },
+    ];
+  }, [mortgage, projection, rentOutRoom]);
+
   return (
-    <div className="w-full h-full overflow-y-auto bg-paper text-ink pb-20 selection:bg-navy selection:text-white">
-      <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 space-y-8">
+    <div className="w-full flex-1 min-h-0 overflow-y-auto bg-paper text-ink pb-16 sm:pb-20 selection:bg-navy selection:text-white">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
         {/* ========================================================================= */}
         {/* HERO SECTION */}
         {/* ========================================================================= */}
@@ -378,7 +449,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               href={CASE_STUDY_LISTING.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs font-semibold text-navy hover:underline inline-flex items-center gap-1 ml-auto"
+              className="text-xs font-semibold text-navy hover:underline inline-flex items-center gap-1 sm:ml-auto"
             >
               <span>Zobrazit inzerát na Sreality.cz</span>
               <ExternalLink className="w-3 h-3" />
@@ -396,38 +467,38 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
           </div>
 
           {/* 4 Hero KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-            <div className="bg-white rounded-xl border border-hairline p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted block mb-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-2">
+            <div className="bg-white rounded-xl border border-hairline p-3 sm:p-4 shadow-sm">
+              <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-muted block mb-1">
                 Kupní cena nemovitosti
               </span>
-              <div className="text-xl md:text-2xl font-mono font-extrabold text-ink tabular-nums">
+              <div className="text-base sm:text-xl md:text-2xl font-mono font-extrabold text-ink tabular-nums whitespace-nowrap">
                 {formatCzechNumber(purchasePrice)}&nbsp;Kč
               </div>
-              <div className="text-[11px] font-mono text-price-tier2 font-semibold mt-0.5">
+              <div className="text-[11px] font-mono text-price-tier2 font-semibold mt-0.5 whitespace-nowrap">
                 {formatCzechNumber(lovosicePricePerSqm)} Kč / m²
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-hairline p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted block mb-1 flex items-center gap-1">
-                <Train className="w-3.5 h-3.5 text-navy" />
-                Dojezd do Prahy
+            <div className="bg-white rounded-xl border border-hairline p-3 sm:p-4 shadow-sm">
+              <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1 flex items-center gap-1">
+                <Train className="w-3.5 h-3.5 text-navy flex-shrink-0" />
+                <span>Dojezd do Prahy</span>
               </span>
-              <div className="text-xl md:text-2xl font-mono font-extrabold text-navy tabular-nums">
+              <div className="text-base sm:text-xl md:text-2xl font-mono font-extrabold text-navy tabular-nums whitespace-nowrap">
                 56–68 min
               </div>
-              <div className="text-[11px] text-ink-muted mt-0.5">
+              <div className="text-[11px] text-ink-muted mt-0.5 leading-snug">
                 Rychlík R20 Labe (Podbaba 56 min · hl.n. 68 min)
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-hairline p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted block mb-1 flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-emerald-700" />
-                Vzdálenost k vlaku
+            <div className="bg-white rounded-xl border border-hairline p-3 sm:p-4 shadow-sm">
+              <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1 flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-emerald-700 flex-shrink-0" />
+                <span>Vzdálenost k vlaku</span>
               </span>
-              <div className="text-xl md:text-2xl font-mono font-extrabold text-price-tier1 tabular-nums">
+              <div className="text-base sm:text-xl md:text-2xl font-mono font-extrabold text-price-tier1 tabular-nums whitespace-nowrap">
                 3 minuty
               </div>
               <div className="text-[11px] text-ink-muted mt-0.5">
@@ -435,15 +506,15 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-hairline p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted block mb-1 flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-navy" />
-                Poslední vlak z Prahy
+            <div className="bg-white rounded-xl border border-hairline p-3 sm:p-4 shadow-sm">
+              <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1 flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-navy flex-shrink-0" />
+                <span>Poslední vlak z Prahy</span>
               </span>
-              <div className="text-xl md:text-2xl font-mono font-extrabold text-navy tabular-nums">
+              <div className="text-base sm:text-xl md:text-2xl font-mono font-extrabold text-navy tabular-nums whitespace-nowrap">
                 23:41
               </div>
-              <div className="text-[11px] text-emerald-800 font-semibold mt-0.5">
+              <div className="text-[11px] text-emerald-800 font-semibold mt-0.5 leading-snug">
                 R 670 Labe (Podbaba 23:56 → Lovosice 00:51)
               </div>
             </div>
@@ -453,18 +524,18 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
         {/* ========================================================================= */}
         {/* SECTION 1: REAL PHOTO GALLERY & SREALITY DATA SNAPSHOT */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-2xl border border-hairline p-5 md:p-6 shadow-xs space-y-5">
-          <div className="flex items-center justify-between border-b border-hairline pb-3">
+        <section className="bg-white rounded-2xl border border-hairline p-4 sm:p-5 md:p-6 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
             <h2 className="text-base md:text-lg font-bold text-ink flex items-center gap-2">
-              <Home className="w-4 h-4 text-navy" />
+              <Home className="w-4 h-4 text-navy flex-shrink-0" />
               <span>Reálné fotografie bytu a parametry nabídky</span>
             </h2>
-            <span className="text-xs font-mono font-semibold text-ink-muted bg-paper px-2 py-0.5 rounded border border-hairline">
+            <span className="text-xs font-mono font-semibold text-ink-muted bg-paper px-2 py-0.5 rounded border border-hairline whitespace-nowrap">
               Kód: {CASE_STUDY_LISTING.id}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
             {/* Gallery Column (7 cols) */}
             <div className="lg:col-span-7 space-y-3">
               <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-paper border border-hairline">
@@ -473,7 +544,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                   alt={CASE_STUDY_LISTING.images[selectedPhotoIdx].caption}
                   className="w-full h-full object-cover transition-all duration-300"
                 />
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-ink/90 via-ink/50 to-transparent p-3 text-white text-xs">
+                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-ink/90 via-ink/55 to-transparent p-2.5 sm:p-3 text-white text-[11px] sm:text-xs leading-snug">
                   <span className="font-bold mr-1.5">{selectedPhotoIdx + 1} / {CASE_STUDY_LISTING.images.length}:</span>
                   {CASE_STUDY_LISTING.images[selectedPhotoIdx].caption}
                 </div>
@@ -534,7 +605,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                   <span className="text-[10px] uppercase font-bold text-ink-muted block">
                     Fond oprav (SVJ)
                   </span>
-                  <span className="font-mono font-bold text-ink text-sm">1 400 Kč / měs.</span>
+                  <span className="font-mono font-bold text-ink text-sm whitespace-nowrap">1 400 Kč / měs.</span>
                   <span className="text-[10px] text-ink-muted block mt-0.5">
                     Zdravé SVJ, bez plánu navýšení
                   </span>
@@ -554,7 +625,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               <div
                 className={`p-3.5 rounded-xl border transition-all ${
                   rentOutRoom
-                    ? 'bg-emerald-50/80 border-price-tier1/40 shadow-xs'
+                    ? 'bg-emerald-50/80 border-price-tier1/40 shadow-sm'
                     : 'bg-paper/70 border-hairline hover:border-ink/20'
                 }`}
               >
@@ -635,11 +706,11 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
         {/* ========================================================================= */}
         {/* NEW SECTION: PRAGUE VS LOVOSICE COMPARISON (BUY vs RENT vs LOVOSICE) */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-2xl border border-hairline p-5 md:p-6 shadow-xs space-y-5">
+        <section className="bg-white rounded-2xl border border-hairline p-4 sm:p-5 md:p-6 shadow-sm space-y-5">
           <div className="flex items-center justify-between border-b border-hairline pb-3">
             <div>
               <h2 className="text-base md:text-lg font-bold text-ink flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-navy" />
+                <Building2 className="w-4 h-4 text-navy flex-shrink-0" />
                 <span>Přímé srovnání: Byt 2+1 (53 m²) v Praze vs. v Lovosicích</span>
               </h2>
               <p className="text-xs text-ink-muted mt-0.5">
@@ -660,29 +731,29 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               </div>
 
               <div className="space-y-1.5 font-mono tabular-nums">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="font-sans text-ink-muted">Kupní cena:</span>
-                  <span className="font-bold text-ink">{formatCzechNumber(pragueComparison.praguePurchasePrice)} Kč</span>
+                  <span className="font-bold text-ink whitespace-nowrap flex-shrink-0">{formatCzechNumber(pragueComparison.praguePurchasePrice)} Kč</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="font-sans text-ink-muted">Vlastní zdroje (10 %):</span>
-                  <span className="font-bold text-ink">{formatCzechNumber(pragueComparison.pragueDownPayment10Percent)} Kč</span>
+                  <span className="font-bold text-ink whitespace-nowrap flex-shrink-0">{formatCzechNumber(pragueComparison.pragueDownPayment10Percent)} Kč</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="font-sans text-ink-muted">Splátka hypotéky (4,99 %):</span>
-                  <span className="font-bold text-rose-700">{formatCzechNumber(pragueComparison.pragueMortgageMonthly)} Kč / měs.</span>
+                <div className="flex justify-between gap-2">
+                  <span className="font-sans text-ink-muted">Splátka hypotéky ({interestRate.toFixed(2).replace('.', ',')} %):</span>
+                  <span className="font-bold text-rose-700 whitespace-nowrap flex-shrink-0">{formatCzechNumber(pragueComparison.pragueMortgageMonthly)} Kč / měs.</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="font-sans text-ink-muted">Energie a SVJ (53 m²):</span>
-                  <span className="text-ink">{formatCzechNumber(pragueComparison.pragueOperatingCostsMonthly)} Kč / měs.</span>
+                  <span className="text-ink whitespace-nowrap flex-shrink-0">{formatCzechNumber(pragueComparison.pragueOperatingCostsMonthly)} Kč / měs.</span>
                 </div>
-                <div className="flex justify-between text-price-tier1 font-semibold">
+                <div className="flex justify-between gap-2 text-price-tier1 font-semibold">
                   <span className="font-sans">Daňová vratka § 15 ZDP:</span>
-                  <span>-{formatCzechNumber(pragueComparison.pragueTaxRefundMonthly)} Kč / měs.</span>
+                  <span className="whitespace-nowrap flex-shrink-0">-{formatCzechNumber(pragueComparison.pragueTaxRefundMonthly)} Kč / měs.</span>
                 </div>
-                <div className="pt-2 border-t border-hairline flex justify-between font-bold text-sm">
+                <div className="pt-2 border-t border-hairline flex justify-between gap-2 font-bold text-sm">
                   <span className="font-sans text-ink">Čistý náklad po daních:</span>
-                  <span className="text-rose-700">{formatCzechNumber(pragueComparison.pragueTotalMonthlyNet)} Kč / měs.</span>
+                  <span className="text-rose-700 whitespace-nowrap flex-shrink-0">{formatCzechNumber(pragueComparison.pragueTotalMonthlyNet)} Kč / měs.</span>
                 </div>
               </div>
             </div>
@@ -698,26 +769,26 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               </div>
 
               <div className="space-y-1.5 font-mono tabular-nums">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="font-sans text-ink-muted">Čistý nájem měsíčně:</span>
-                  <span className="font-bold text-ink">{formatCzechNumber(pragueComparison.praguePureRentMonthly)} Kč</span>
+                  <span className="font-bold text-ink whitespace-nowrap flex-shrink-0">{formatCzechNumber(pragueComparison.praguePureRentMonthly)} Kč</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="font-sans text-ink-muted">Poplatky a zálohy:</span>
-                  <span className="text-ink">{formatCzechNumber(pragueComparison.pragueRentOperatingCostsMonthly)} Kč</span>
+                  <span className="text-ink whitespace-nowrap flex-shrink-0">{formatCzechNumber(pragueComparison.pragueRentOperatingCostsMonthly)} Kč</span>
                 </div>
-                <div className="flex justify-between text-rose-800 font-bold">
+                <div className="flex justify-between gap-2 text-rose-800 font-bold">
                   <span className="font-sans">Celkem nájemné:</span>
-                  <span className="text-sm">{formatCzechNumber(pragueComparison.pragueTotalRentMonthly)} Kč / měs.</span>
+                  <span className="text-sm whitespace-nowrap flex-shrink-0">{formatCzechNumber(pragueComparison.pragueTotalRentMonthly)} Kč / měs.</span>
                 </div>
-                <div className="pt-2 border-t border-rose-200 text-[11px] text-rose-700 leading-tight">
+                <div className="pt-2 border-t border-rose-200 text-[11px] text-rose-700 leading-tight font-sans">
                   ⚠️ 100% utopený náklad. Za 10 let zaplatíte téměř <strong>3,3 mil. Kč bez inflace</strong> (při 3% růstu nájmu přes <strong>3,7 mil. Kč</strong>) a nevlastníte nic.
                 </div>
               </div>
             </div>
 
             {/* 3. Lovosice Own */}
-            <div className="p-4 rounded-xl border border-price-tier1 bg-emerald-50/50 space-y-3 text-xs shadow-xs">
+            <div className="p-4 rounded-xl border border-price-tier1 bg-emerald-50/50 space-y-3 text-xs shadow-sm">
               <div className="pb-2 border-b border-price-tier1/30">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-price-tier1 block">
                   Vítězná varianta
@@ -729,21 +800,21 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               </div>
 
               <div className="space-y-1.5 font-mono tabular-nums">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="font-sans text-ink-muted">Kupní cena:</span>
-                  <span className="font-bold text-ink">{formatCzechNumber(purchasePrice)} Kč</span>
+                  <span className="font-bold text-ink whitespace-nowrap flex-shrink-0">{formatCzechNumber(purchasePrice)} Kč</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="font-sans text-ink-muted">Vlastní zdroje (10 %):</span>
-                  <span className="font-bold text-emerald-800">{formatCzechNumber(mortgage.downPaymentCzk)} Kč</span>
+                <div className="flex justify-between gap-2">
+                  <span className="font-sans text-ink-muted">Vlastní zdroje ({downPaymentPercent} %):</span>
+                  <span className="font-bold text-emerald-800 whitespace-nowrap flex-shrink-0">{formatCzechNumber(mortgage.downPaymentCzk)} Kč</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="font-sans text-ink-muted">Splátka hypotéky (4,99 %):</span>
-                  <span className="font-bold text-ink">{formatCzechNumber(mortgage.monthlyPayment)} Kč / měs.</span>
+                <div className="flex justify-between gap-2">
+                  <span className="font-sans text-ink-muted">Splátka hypotéky ({interestRate.toFixed(2).replace('.', ',')} %):</span>
+                  <span className="font-bold text-ink whitespace-nowrap flex-shrink-0">{formatCzechNumber(mortgage.monthlyPayment)} Kč / měs.</span>
                 </div>
-                <div className="flex justify-between text-price-tier1 font-bold">
+                <div className="flex justify-between gap-2 text-price-tier1 font-bold">
                   <span className="font-sans">Čistý náklad z kapsy:</span>
-                  <span className="text-sm">{formatCzechNumber(netMonthlyCost)} Kč / měs.</span>
+                  <span className="text-sm whitespace-nowrap flex-shrink-0">{formatCzechNumber(netMonthlyCost)} Kč / měs.</span>
                 </div>
                 <div className="pt-2 border-t border-price-tier1/30 space-y-1.5">
                   <div className="text-[11px] text-price-tier1 font-semibold leading-tight">
@@ -767,22 +838,22 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
         {/* ========================================================================= */}
         {/* SECTION 2: VERIFIED LOCATION, 210 M WALKING MAP & IN 100 RAIL PASS */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-2xl border border-hairline p-5 md:p-6 shadow-xs space-y-4">
+        <section className="bg-white rounded-2xl border border-hairline p-4 sm:p-5 md:p-6 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-hairline pb-3">
             <div>
               <h2 className="text-base md:text-lg font-bold text-ink flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-price-tier1" />
+                <MapPin className="w-4 h-4 text-price-tier1 flex-shrink-0" />
                 <span>Pěší trasa a dojíždění vlakem: 3 minuty na perón + jízdenka IN 100</span>
               </h2>
               <p className="text-xs text-ink-muted mt-0.5">
                 {CASE_STUDY_LOCATION.address} ({CASE_STUDY_LOCATION.svjName})
               </p>
             </div>
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="text-xs font-mono font-bold text-price-tier1 bg-emerald-50 px-2.5 py-1 rounded-md border border-price-tier1/20">
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <span className="text-xs font-mono font-bold text-price-tier1 bg-emerald-50 px-2.5 py-1 rounded-md border border-price-tier1/20 whitespace-nowrap">
                 210 m po rovině
               </span>
-              <span className="text-xs font-mono font-bold text-navy bg-navy/5 px-2.5 py-1 rounded-md border border-navy/20">
+              <span className="text-xs font-mono font-bold text-navy bg-navy/5 px-2.5 py-1 rounded-md border border-navy/20 whitespace-nowrap">
                 {formatCzechNumber(trainCommuteMonthly)} Kč / měs.
               </span>
             </div>
@@ -889,15 +960,15 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3 self-start md:self-auto flex-wrap">
+                    <div className="flex items-center gap-3 self-stretch md:self-auto flex-wrap">
                       {/* Segmented Toggle for Car Profile */}
-                      <div className="inline-flex p-1 bg-paper rounded-lg border border-hairline text-xs font-semibold">
+                      <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-paper rounded-lg border border-hairline text-xs font-semibold gap-1">
                         <button
                           type="button"
                           onClick={() => setCarPreset('older')}
                           className={`px-2.5 py-1 rounded transition-all ${
                             carPreset === 'older'
-                              ? 'bg-navy text-white shadow-2xs'
+                              ? 'bg-navy text-white shadow-sm'
                               : 'text-ink-muted hover:text-ink'
                           }`}
                         >
@@ -908,7 +979,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                           onClick={() => setCarPreset('newer')}
                           className={`px-2.5 py-1 rounded transition-all ${
                             carPreset === 'newer'
-                              ? 'bg-navy text-white shadow-2xs'
+                              ? 'bg-navy text-white shadow-sm'
                               : 'text-ink-muted hover:text-ink'
                           }`}
                         >
@@ -916,8 +987,8 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         </button>
                       </div>
 
-                      <div className="text-right">
-                        <span className="text-base md:text-lg font-mono font-extrabold text-price-tier1 tabular-nums block">
+                      <div className="text-left sm:text-right">
+                        <span className="text-base md:text-lg font-mono font-extrabold text-price-tier1 tabular-nums block whitespace-nowrap">
                           +{formatCzechNumber(netCarSavingsYearly)} Kč / rok
                         </span>
                         <span className="text-[10px] text-ink-muted block">čistá roční úspora v peněžence</span>
@@ -928,12 +999,12 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
                     {/* Car Cost Breakdown */}
                     <div className="lg:col-span-7 space-y-2.5">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="font-bold text-ink uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                          <Fuel className="w-3.5 h-3.5 text-navy" />
-                          Roční provoz ({carPreset === 'older' ? 'starší ojetina' : 'zánovní ojetina'}, 12 000 km/rok):
+                          <Fuel className="w-3.5 h-3.5 text-navy flex-shrink-0" />
+                          <span>Roční provoz ({carPreset === 'older' ? 'starší ojetina' : 'zánovní ojetina'}, 12 000 km/rok):</span>
                         </h4>
-                        <span className="text-[10px] font-mono text-ink-muted">
+                        <span className="text-[10px] font-mono text-ink-muted whitespace-nowrap">
                           ~{carSavings.costPerKm.toFixed(1).replace('.', ',')} Kč / km
                         </span>
                       </div>
@@ -1022,7 +1093,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                             Pokryje {downPaymentCoveragePct} % vlastních zdrojů
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-white bg-price-tier1 px-2.5 py-1 rounded-md shadow-2xs">
+                          <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-white bg-price-tier1 px-2.5 py-1 rounded-md shadow-sm">
                             ✓ Pokryje 100 % vlastních zdrojů
                           </span>
                         )}
@@ -1031,14 +1102,14 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
 
                     {/* Horizontal Progress Bar */}
                     <div className="space-y-1.5">
-                      <div className="flex justify-between items-center text-[11px] font-mono tabular-nums">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 text-[11px] font-mono tabular-nums">
                         <span className="text-ink font-semibold flex items-center gap-1.5">
-                          <Car className="w-3.5 h-3.5 text-navy" />
-                          Kupní cena auta: <strong>{formatCzechNumber(carPurchasePrice)} Kč</strong>
+                          <Car className="w-3.5 h-3.5 text-navy flex-shrink-0" />
+                          <span>Kupní cena auta: <strong>{formatCzechNumber(carPurchasePrice)} Kč</strong></span>
                         </span>
                         <span className="text-ink font-semibold flex items-center gap-1.5">
-                          <Home className="w-3.5 h-3.5 text-price-tier1" />
-                          Potřebný základ LTV ({downPaymentPercent} %): <strong>{formatCzechNumber(mortgage.downPaymentCzk)} Kč</strong>
+                          <Home className="w-3.5 h-3.5 text-price-tier1 flex-shrink-0" />
+                          <span>Potřebný základ LTV ({downPaymentPercent} %): <strong>{formatCzechNumber(mortgage.downPaymentCzk)} Kč</strong></span>
                         </span>
                       </div>
 
@@ -1092,11 +1163,11 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
         {/* ========================================================================= */}
         {/* SECTION 4: FULL MONTHLY CASHFLOW BREAKDOWN */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-2xl border border-hairline p-5 md:p-6 shadow-xs space-y-6">
+        <section className="bg-white rounded-2xl border border-hairline p-4 sm:p-5 md:p-6 shadow-sm space-y-6">
           <div className="flex items-center justify-between border-b border-hairline pb-3">
             <div>
               <h2 className="text-base md:text-lg font-bold text-ink flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-navy" />
+                <Sliders className="w-4 h-4 text-navy flex-shrink-0" />
                 <span>Podrobný rozpad měsíčního cashflow (Výdaje vs. Příjmy)</span>
               </h2>
               <p className="text-xs text-ink-muted mt-0.5">
@@ -1106,7 +1177,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
           </div>
 
           {/* Financing Setup Parameters */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-paper rounded-xl border border-hairline text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-3.5 sm:p-4 bg-paper rounded-xl border border-hairline text-xs">
             {/* Purchase price */}
             <div className="space-y-1">
               <label className="font-bold text-ink block">Kupní cena nemovitosti:</label>
@@ -1127,24 +1198,28 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               <label className="font-bold text-ink block">Vlastní zdroje (LTV):</label>
               <div className="grid grid-cols-2 gap-1 bg-white p-0.5 rounded-lg border border-hairline">
                 <button
+                  type="button"
                   onClick={() => setDownPaymentPercent(10)}
-                  className={`py-1.5 px-2 font-semibold rounded text-[11px] transition-all ${
+                  className={`py-1.5 px-2 font-semibold rounded text-[11px] leading-tight text-center ${
                     downPaymentPercent === 10
-                      ? 'bg-navy text-white shadow-2xs'
+                      ? 'bg-navy text-white shadow-sm'
                       : 'text-ink-muted hover:text-ink'
                   }`}
                 >
-                  10 % (LTV 90 % do 36 let)
+                  <span className="block font-bold">10 %</span>
+                  <span className="block text-[10px] font-normal opacity-80">LTV 90 % do 36 let</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setDownPaymentPercent(20)}
-                  className={`py-1.5 px-2 font-semibold rounded text-[11px] transition-all ${
+                  className={`py-1.5 px-2 font-semibold rounded text-[11px] leading-tight text-center ${
                     downPaymentPercent === 20
-                      ? 'bg-navy text-white shadow-2xs'
+                      ? 'bg-navy text-white shadow-sm'
                       : 'text-ink-muted hover:text-ink'
                   }`}
                 >
-                  20 % (LTV 80 % standard)
+                  <span className="block font-bold">20 %</span>
+                  <span className="block text-[10px] font-normal opacity-80">LTV 80 % standard</span>
                 </button>
               </div>
               <span className="text-[10px] text-ink-muted block mt-0.5">
@@ -1154,9 +1229,9 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
 
             {/* Interest rate slider (default 4.99%) */}
             <div className="space-y-1">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <label className="font-bold text-ink">Úroková sazba hypotéky:</label>
-                <span className="font-mono font-bold text-navy">{interestRate.toFixed(2)} % p.a.</span>
+                <span className="font-mono font-bold text-navy whitespace-nowrap">{interestRate.toFixed(2)} % p.a.</span>
               </div>
               <input
                 type="range"
@@ -1179,11 +1254,11 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             {/* Column A: EXPENSES */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-hairline">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline">
                 <h3 className="font-bold text-xs uppercase tracking-wider text-price-tier4 flex items-center gap-1.5">
                   <span>Měsíční výdaje (bydlení + vlak)</span>
                 </h3>
-                <span className="font-mono font-bold text-sm text-price-tier4 tabular-nums">
+                <span className="font-mono font-bold text-sm text-price-tier4 tabular-nums whitespace-nowrap">
                   {formatCzechNumber(monthlyExpenses.totalGrossExpenses)} Kč / měs.
                 </span>
               </div>
@@ -1191,205 +1266,206 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               <div className="space-y-2 text-xs">
                 {/* 1. Mortgage payment */}
                 <div className="p-3 bg-paper rounded-lg border border-hairline space-y-1">
-                  <div className="flex justify-between font-bold text-ink">
+                  <div className="flex justify-between gap-2 font-bold text-ink">
                     <span>1. Splátka hypotéky (anuitní při {interestRate.toFixed(2)} %):</span>
-                    <span className="font-mono text-sm">
+                    <span className="font-mono text-sm whitespace-nowrap flex-shrink-0">
                       {formatCzechNumber(mortgage.monthlyPayment)} Kč / měs.
                     </span>
                   </div>
-                  <div className="text-[10px] text-ink-muted flex justify-between font-mono">
+                  <div className="text-[10px] text-ink-muted flex justify-between gap-2 font-mono">
                     <span>Z toho úrok v 1. roce (průměr):</span>
-                    <span>{formatCzechNumber(Math.round(mortgage.interestPaidYear1 / 12))} Kč</span>
+                    <span className="whitespace-nowrap flex-shrink-0">{formatCzechNumber(Math.round(mortgage.interestPaidYear1 / 12))} Kč</span>
                   </div>
-                  <div className="text-[10px] text-price-tier1 flex justify-between font-mono font-semibold">
+                  <div className="text-[10px] text-price-tier1 flex justify-between gap-2 font-mono font-semibold">
                     <span>Z toho splátka jistiny (tvorba majetku):</span>
-                    <span>+{formatCzechNumber(mortgage.averageMonthlyPrincipalYear1)} Kč / měs.</span>
+                    <span className="whitespace-nowrap flex-shrink-0">+{formatCzechNumber(mortgage.averageMonthlyPrincipalYear1)} Kč / měs.</span>
                   </div>
                 </div>
 
                 {/* HOA & Utilities List */}
                 <div className="p-3 bg-white rounded-lg border border-hairline space-y-2">
-                  <div className="flex items-center justify-between pb-1 border-b border-hairline">
+                  <div className="flex items-center justify-between gap-2 pb-1 border-b border-hairline">
                     <span className="text-[10px] uppercase font-bold text-ink-muted">
-                      Provozní poplatky & energie
+                      Provozní poplatky &amp; energie
                     </span>
                     <button
-                      onClick={() => setExpensesCollapsed(!expensesCollapsed)}
-                      className="text-[11px] font-semibold text-navy hover:underline flex items-center gap-1"
+                      type="button"
+                      onClick={() => setIsEditingExpenses(!isEditingExpenses)}
+                      className="text-[11px] font-semibold text-navy hover:underline flex items-center gap-1 whitespace-nowrap flex-shrink-0"
                     >
                       <Settings2 className="w-3 h-3" />
-                      <span>{expensesCollapsed ? 'Zobrazit editaci částek' : 'Upravit částky'}</span>
+                      <span>{isEditingExpenses ? 'Hotovo (skrýt úpravy)' : 'Upravit částky'}</span>
                     </button>
                   </div>
 
-                  {expensesCollapsed ? (
+                  {isEditingExpenses ? (
                     <div className="space-y-2 pt-1">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-ink">2. Fond oprav SVJ (majitel):</span>
                         <input
                           type="number"
                           step={50}
                           value={hoaRepairFund}
                           onChange={(e) => setHoaRepairFund(Number(e.target.value))}
-                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold"
+                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold flex-shrink-0"
                         />
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-ink">3. Dálkové teplo (50/50):</span>
                         <input
                           type="number"
                           step={100}
                           value={heatingAndHotWater}
                           onChange={(e) => setHeatingAndHotWater(Number(e.target.value))}
-                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold"
+                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold flex-shrink-0"
                         />
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-ink">4. Vodné a stočné (50/50):</span>
                         <input
                           type="number"
                           step={50}
                           value={waterAndSewer}
                           onChange={(e) => setWaterAndSewer(Number(e.target.value))}
-                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold"
+                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold flex-shrink-0"
                         />
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-ink">5. Elektřina byt (50/50):</span>
                         <input
                           type="number"
                           step={50}
                           value={electricity}
                           onChange={(e) => setElectricity(Number(e.target.value))}
-                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold"
+                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold flex-shrink-0"
                         />
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-ink">6. Služby SVJ (úklid, správa – 50/50):</span>
                         <input
                           type="number"
                           step={50}
                           value={hoaServicesAndAdmin}
                           onChange={(e) => setHoaServicesAndAdmin(Number(e.target.value))}
-                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold"
+                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold flex-shrink-0"
                         />
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-ink">7. Pojištění (50/50):</span>
                         <input
                           type="number"
                           step={50}
                           value={insurance}
                           onChange={(e) => setInsurance(Number(e.target.value))}
-                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold"
+                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold flex-shrink-0"
                         />
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-ink">8. Internet & koncese (50/50):</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-ink">8. Internet &amp; koncese (50/50):</span>
                         <input
                           type="number"
                           step={50}
                           value={internetAndFees}
                           onChange={(e) => setInternetAndFees(Number(e.target.value))}
-                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold"
+                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold flex-shrink-0"
                         />
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-ink">9. Daň z nemovitostí (majitel):</span>
                         <input
                           type="number"
                           step={10}
                           value={propertyTaxMonthly}
                           onChange={(e) => setPropertyTaxMonthly(Number(e.target.value))}
-                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold"
+                          className="w-24 bg-paper border border-hairline rounded px-2 py-0.5 font-mono text-right font-bold flex-shrink-0"
                         />
                       </div>
                     </div>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-baseline justify-between gap-2">
                         <span className="font-semibold text-ink">2. Fond oprav SVJ (100 % hradí majitel):</span>
-                        <span className="font-mono font-medium">{formatCzechNumber(hoaRepairFund)} Kč</span>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(hoaRepairFund)} Kč</span>
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-baseline justify-between gap-2">
                         <span className="font-semibold text-ink">3. Dálkové teplo a ohřev TUV (dělí se 50/50):</span>
-                        <span className="font-mono font-medium">{formatCzechNumber(heatingAndHotWater)} Kč</span>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(heatingAndHotWater)} Kč</span>
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-baseline justify-between gap-2">
                         <span className="font-semibold text-ink">4. Vodné a stočné (dělí se 50/50):</span>
-                        <span className="font-mono font-medium">{formatCzechNumber(waterAndSewer)} Kč</span>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(waterAndSewer)} Kč</span>
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-baseline justify-between gap-2">
                         <span className="font-semibold text-ink">5. Elektřina byt (dělí se 50/50):</span>
-                        <span className="font-mono font-medium">{formatCzechNumber(electricity)} Kč</span>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(electricity)} Kč</span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-ink">6. Služby SVJ & správa (úklid, osvětlení – 50/50):</span>
-                        <span className="font-mono font-medium">{formatCzechNumber(hoaServicesAndAdmin)} Kč</span>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-semibold text-ink">6. Služby SVJ &amp; správa (úklid, osvětlení – 50/50):</span>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(hoaServicesAndAdmin)} Kč</span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-ink">7. Pojištění nemovitosti & domácnosti (dělí se 50/50):</span>
-                        <span className="font-mono font-medium">{formatCzechNumber(insurance)} Kč</span>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-semibold text-ink">7. Pojištění nemovitosti &amp; domácnosti (dělí se 50/50):</span>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(insurance)} Kč</span>
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-baseline justify-between gap-2">
                         <span className="font-semibold text-ink">8. Internet + TV/rozhlas poplatky (dělí se 50/50):</span>
-                        <span className="font-mono font-medium">{formatCzechNumber(internetAndFees)} Kč</span>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(internetAndFees)} Kč</span>
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-baseline justify-between gap-2">
                         <span className="font-semibold text-ink">9. Daň z nemovitých věcí (100 % hradí majitel):</span>
-                        <span className="font-mono font-medium">{formatCzechNumber(propertyTaxMonthly)} Kč</span>
+                        <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(propertyTaxMonthly)} Kč</span>
                       </div>
                     </>
                   )}
 
-                  <div className="flex items-center justify-between pt-1 border-t border-hairline">
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-hairline">
                     <label className="flex items-center gap-1.5 cursor-pointer text-ink font-semibold">
                       <input
                         type="checkbox"
                         checked={includeMaintenanceReserve}
                         onChange={(e) => setIncludeMaintenanceReserve(e.target.checked)}
-                        className="accent-navy"
+                        className="accent-navy flex-shrink-0"
                       />
                       <span>10. Rezerva na údržbu bytu (100 % hradí majitel):</span>
                     </label>
-                    <span className="font-mono font-medium">{formatCzechNumber(maintenanceReserveAmount)} Kč</span>
+                    <span className="font-mono font-medium whitespace-nowrap flex-shrink-0">{formatCzechNumber(maintenanceReserveAmount)} Kč</span>
                   </div>
                 </div>
 
                 {/* Train commute item */}
-                <div className="p-3 bg-navy/5 rounded-lg border border-navy/20 flex items-center justify-between font-bold text-navy">
+                <div className="p-3 bg-navy/5 rounded-lg border border-navy/20 flex items-center justify-between gap-2 font-bold text-navy">
                   <span>11. Dojíždění vlakem do Prahy (celosíťová IN 100):</span>
-                  <span className="font-mono text-sm">
+                  <span className="font-mono text-sm whitespace-nowrap flex-shrink-0">
                     {formatCzechNumber(trainCommuteMonthly)} Kč / měs.
                   </span>
                 </div>
 
                 {/* Equity Building Card (moved to Left Column below expenses to balance layout) */}
                 <div className="p-4 bg-emerald-50/90 rounded-xl border border-price-tier1/30 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-xs uppercase tracking-wider text-price-tier1 flex items-center gap-1.5">
-                      <Gem className="w-4 h-4 text-price-tier1" />
-                      Budování majetku (Jistina + Růst cen nemovitostí)
+                      <Gem className="w-4 h-4 text-price-tier1 flex-shrink-0" />
+                      <span>Budování majetku (Jistina + Růst cen nemovitostí)</span>
                     </span>
-                    <span className="font-mono font-extrabold text-sm text-price-tier1">
+                    <span className="font-mono font-extrabold text-sm text-price-tier1 whitespace-nowrap">
                       +{formatCzechNumber(equity.totalMonthlyEquityCreated)} Kč / měs.
                     </span>
                   </div>
 
                   <div className="space-y-2 text-[11px]">
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-2">
                       <span className="text-ink-muted">Splácení jistiny úvěru (1. rok průměr):</span>
-                      <span className="font-mono font-bold text-ink">
+                      <span className="font-mono font-bold text-ink whitespace-nowrap flex-shrink-0">
                         +{formatCzechNumber(equity.monthlyPrincipalRepaid)} Kč / měs.
                       </span>
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-center gap-2">
                         <span className="text-ink-muted">
                           Očekávaný roční růst cen nemovitostí ({appreciationPercent.toFixed(1)} % p.a.):
                         </span>
-                        <span className="font-mono font-bold text-price-tier1">
+                        <span className="font-mono font-bold text-price-tier1 whitespace-nowrap flex-shrink-0">
                           +{formatCzechNumber(equity.monthlyAppreciationCzk)} Kč / měs.
                         </span>
                       </div>
@@ -1424,11 +1500,11 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
 
             {/* Column B: INCOMES & TAX OFFSETS */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-hairline">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline">
                 <h3 className="font-bold text-xs uppercase tracking-wider text-price-tier1 flex items-center gap-1.5">
                   <span>Příjmy a daňové úlevy</span>
                 </h3>
-                <span className="font-mono font-bold text-sm text-price-tier1 tabular-nums">
+                <span className="font-mono font-bold text-sm text-price-tier1 tabular-nums whitespace-nowrap">
                   -{formatCzechNumber(monthlyIncomes.totalIncomeAndOffsets)} Kč / měs.
                 </span>
               </div>
@@ -1436,11 +1512,11 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               <div className="space-y-3 text-xs">
                 {/* 1. Mortgage tax refund (§ 15 ZDP) */}
                 <div className="p-3.5 bg-emerald-50/70 rounded-xl border border-price-tier1/20 space-y-1.5">
-                  <div className="flex justify-between items-center">
+                  <div className="flex justify-between items-baseline gap-2">
                     <span className="font-bold text-price-tier1 text-sm">
                       1. Daňová vratka z úroků hypotéky (§ 15 ZDP):
                     </span>
-                    <span className="font-mono font-bold text-price-tier1 text-sm">
+                    <span className="font-mono font-bold text-price-tier1 text-sm whitespace-nowrap flex-shrink-0">
                       +{formatCzechNumber(taxRefund.monthlyRefund)} Kč / měs.
                     </span>
                   </div>
@@ -1461,11 +1537,11 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                 </div>
 
                 {/* 2. Room rental */}
-                <div className="p-4 bg-white rounded-xl border border-hairline space-y-3 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <div>
+                <div className="p-4 bg-white rounded-xl border border-hairline space-y-3 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
                       <h4 className="font-bold text-sm text-ink flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-navy" />
+                        <Users className="w-4 h-4 text-navy flex-shrink-0" />
                         <span>2. Pronájem 1 neprůchozího pokoje (spolubydlení)</span>
                       </h4>
                       <p className="text-[11px] text-ink-muted mt-0.5">
@@ -1473,7 +1549,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                       </p>
                     </div>
 
-                    <label className="relative inline-flex items-center cursor-pointer ml-2">
+                    <label className="relative inline-flex items-center cursor-pointer flex-shrink-0 mt-0.5">
                       <input
                         type="checkbox"
                         checked={rentOutRoom}
@@ -1487,9 +1563,9 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                   {rentOutRoom ? (
                     <div className="space-y-3 pt-2 border-t border-hairline">
                       <div className="space-y-1">
-                        <div className="flex justify-between items-center text-xs">
+                        <div className="flex justify-between items-baseline gap-2 text-xs">
                           <span className="font-semibold text-ink">Čistý holý nájem za pokoj (bez energií):</span>
-                          <span className="font-mono font-bold text-price-tier1 text-sm">
+                          <span className="font-mono font-bold text-price-tier1 text-sm whitespace-nowrap flex-shrink-0">
                             {formatCzechNumber(roomRentAmount)} Kč / měs.
                           </span>
                         </div>
@@ -1511,37 +1587,37 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
 
                       {/* Itemized Roommate Split Breakdown */}
                       <div className="p-3 bg-paper/70 rounded-lg border border-hairline space-y-1.5 text-xs font-mono">
-                        <div className="flex justify-between text-ink">
+                        <div className="flex justify-between gap-2 text-ink">
                           <span className="font-sans text-ink-muted">1. Holý nájem za pokoj (zdanitelný):</span>
-                          <span className="font-bold">{formatCzechNumber(roomRentAmount)} Kč / měs.</span>
+                          <span className="font-bold whitespace-nowrap flex-shrink-0">{formatCzechNumber(roomRentAmount)} Kč / měs.</span>
                         </div>
-                        <div className="flex justify-between text-ink">
-                          <span className="font-sans text-ink-muted">2. Podíl na energiích & službách (50 %):</span>
-                          <span className="font-bold text-navy">+{formatCzechNumber(roommateUtilitiesShare)} Kč / měs.</span>
+                        <div className="flex justify-between gap-2 text-ink">
+                          <span className="font-sans text-ink-muted">2. Podíl na energiích &amp; službách (50 %):</span>
+                          <span className="font-bold text-navy whitespace-nowrap flex-shrink-0">+{formatCzechNumber(roommateUtilitiesShare)} Kč / měs.</span>
                         </div>
                         <div className="text-[10px] font-sans text-ink-muted leading-relaxed pl-2 border-l-2 border-navy/40">
                           Polovina tepla, vody, elektřiny, úklidu domu, osvětlení chodeb, správy SVJ, pojištění a internetu (50 % z celkových {formatCzechNumber(sharedOperatingExpenses)} Kč).
                           Fond oprav ({formatCzechNumber(hoaRepairFund)} Kč), daň z nemovitosti a rezerva jdou 100 % za majitelem.
                         </div>
-                        <div className="pt-1.5 border-t border-hairline flex justify-between font-bold text-ink text-xs">
+                        <div className="pt-1.5 border-t border-hairline flex justify-between gap-2 font-bold text-ink text-xs">
                           <span className="font-sans">Celková platba spolubydlícího (vše včetně energií):</span>
-                          <span className="text-navy">{formatCzechNumber(roommateTotalPayment)} Kč / měs.</span>
+                          <span className="text-navy whitespace-nowrap flex-shrink-0">{formatCzechNumber(roommateTotalPayment)} Kč / měs.</span>
                         </div>
                       </div>
 
                       <div className="space-y-1 pt-1">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-ink font-semibold">
                             <input
                               type="checkbox"
                               checked={deductRoomRentTax}
                               onChange={(e) => setDeductRoomRentTax(e.target.checked)}
-                              className="accent-navy"
+                              className="accent-navy flex-shrink-0"
                             />
                             <span>Zohlednit 15% daň z příjmu (§ 9 ZDP, 30% paušál)</span>
                           </label>
                           {deductRoomRentTax && (
-                            <span className="font-mono text-[11px] text-rose-700 font-bold">
+                            <span className="font-mono text-[11px] text-rose-700 font-bold whitespace-nowrap flex-shrink-0">
                               -{formatCzechNumber(roomRentTaxMonthly)} Kč daň
                             </span>
                           )}
@@ -1554,9 +1630,9 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                       </div>
 
                       <div className="p-2.5 rounded-lg bg-emerald-50 text-xs font-semibold text-price-tier1 space-y-1">
-                        <div className="flex justify-between items-center">
+                        <div className="flex justify-between items-center gap-2">
                           <span>Čistý měsíční přínos z pokoje do rozpočtu majitele:</span>
-                          <span className="font-mono font-bold text-sm">
+                          <span className="font-mono font-bold text-sm whitespace-nowrap flex-shrink-0">
                             +{formatCzechNumber(roomRentNet)} Kč / měs.
                           </span>
                         </div>
@@ -1568,7 +1644,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                   ) : (
                     <div className="p-3 bg-paper rounded-lg border border-hairline text-xs space-y-1.5 pt-2">
                       <div className="font-semibold text-ink flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-navy" />
+                        <Users className="w-3.5 h-3.5 text-navy flex-shrink-0" />
                         <span>Pronájem pokoje kamarádovi je vypnutý (bydlíte sami)</span>
                       </div>
                       <p className="text-[11px] text-ink-muted leading-relaxed">
@@ -1577,8 +1653,9 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                         <strong className="text-price-tier1">{formatCzechNumber(netCostWithRoommate)} Kč/měs.</strong> a také vyřešíte bytovou situaci hned 2 lidem :)
                       </p>
                       <button
+                        type="button"
                         onClick={() => setRentOutRoom(true)}
-                        className="text-[11px] font-bold text-navy hover:underline pt-0.5 block"
+                        className="text-[11px] font-bold text-navy hover:underline pt-0.5 block text-left"
                       >
                         + Zapnout pronájem pokoje kamarádovi (+{formatCzechNumber(roomRentAmount)} Kč holý nájem + energie napůl)
                       </button>
@@ -1592,8 +1669,8 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
           {/* ========================================================================= */}
           {/* SUMMARY HERO BAR */}
           {/* ========================================================================= */}
-          <div className="p-5 bg-navy text-white rounded-2xl shadow-md space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/15 pb-4">
+          <div className="p-4 sm:p-5 bg-navy text-white rounded-2xl shadow-md space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 border-b border-white/15 pb-4">
               <div>
                 <span className="text-xs uppercase font-bold tracking-wider text-white/70 block">
                   Výsledek rodinného rozpočtu
@@ -1603,12 +1680,12 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                 </h3>
               </div>
 
-              <div className="text-right">
-                <div className="text-3xl md:text-4xl font-mono font-extrabold text-white tabular-nums tracking-tight">
+              <div className="text-left md:text-right">
+                <div className="text-3xl md:text-4xl font-mono font-extrabold text-white tabular-nums tracking-tight whitespace-nowrap">
                   {formatCzechNumber(netMonthlyCost)}&nbsp;Kč&nbsp;
                   <span className="text-sm font-sans font-normal text-white/80">/ měsíc</span>
                 </div>
-                <span className="text-xs text-white/75 font-medium">
+                <span className="text-xs text-white/75 font-medium block mt-0.5">
                   {rentOutRoom
                     ? "včetně spolubydlícího (řeší dostupné bydlení 2 lidem), všech energií, fondu oprav i vlaku do Prahy"
                     : "při bydlení o samotě (1 člověk v bytě), včetně všech energií, fondu oprav i vlaku do Prahy"}
@@ -1652,11 +1729,11 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
         {/* ========================================================================= */}
         {/* SECTION 5: 3-YEAR REFINANCING & WAGE GROWTH HORIZON (2026 vs 2029) */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-2xl border border-hairline p-5 md:p-6 shadow-xs space-y-6">
+        <section className="bg-white rounded-2xl border border-hairline p-4 sm:p-5 md:p-6 shadow-sm space-y-6">
           <div className="flex items-center justify-between border-b border-hairline pb-3">
             <div>
               <h2 className="text-base md:text-lg font-bold text-ink flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-navy" />
+                <TrendingUp className="w-4 h-4 text-navy flex-shrink-0" />
                 <span>Výhled za 3 roky (2029): Refinancování hypotéky + růst mezd</span>
               </h2>
               <p className="text-xs text-ink-muted mt-0.5">
@@ -1666,31 +1743,34 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
           </div>
 
           {/* Controls Bar for Projection */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-paper rounded-xl border border-hairline text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-3.5 sm:p-4 bg-paper rounded-xl border border-hairline text-xs">
             {/* Wage benchmark switcher */}
             <div className="space-y-1">
               <label className="font-bold text-ink block">Výchozí čistá mzda (2026):</label>
               <div className="grid grid-cols-3 gap-1 bg-white p-0.5 rounded-lg border border-hairline text-[11px]">
                 <button
+                  type="button"
                   onClick={() => setWagePreset('prague')}
                   className={`py-1 rounded font-semibold transition-all ${
-                    wagePreset === 'prague' ? 'bg-navy text-white shadow-2xs' : 'text-ink-muted hover:text-ink'
+                    wagePreset === 'prague' ? 'bg-navy text-white shadow-sm' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   Praha průměr
                 </button>
                 <button
+                  type="button"
                   onClick={() => setWagePreset('cr')}
                   className={`py-1 rounded font-semibold transition-all ${
-                    wagePreset === 'cr' ? 'bg-navy text-white shadow-2xs' : 'text-ink-muted hover:text-ink'
+                    wagePreset === 'cr' ? 'bg-navy text-white shadow-sm' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   ČR průměr
                 </button>
                 <button
+                  type="button"
                   onClick={() => setWagePreset('custom')}
                   className={`py-1 rounded font-semibold transition-all ${
-                    wagePreset === 'custom' ? 'bg-navy text-white shadow-2xs' : 'text-ink-muted hover:text-ink'
+                    wagePreset === 'custom' ? 'bg-navy text-white shadow-sm' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   Vlastní
@@ -1714,9 +1794,9 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
 
             {/* Annual Wage Growth Slider */}
             <div className="space-y-1">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <label className="font-bold text-ink">Roční růst mezd:</label>
-                <span className="font-mono font-bold text-navy">+{wageGrowthRate.toFixed(1)} % p.a.</span>
+                <span className="font-mono font-bold text-navy whitespace-nowrap">+{wageGrowthRate.toFixed(1)} % p.a.</span>
               </div>
               <input
                 type="range"
@@ -1736,9 +1816,9 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
 
             {/* Refinancing Rate at 3 years */}
             <div className="space-y-1">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <label className="font-bold text-ink">Sazba při refinancování (za 3 roky):</label>
-                <span className="font-mono font-bold text-navy">{refinancingRate.toFixed(2)} % p.a.</span>
+                <span className="font-mono font-bold text-navy whitespace-nowrap">{refinancingRate.toFixed(2)} % p.a.</span>
               </div>
               <input
                 type="range"
@@ -1749,11 +1829,12 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                 onChange={(e) => setRefinancingRate(Number(e.target.value))}
                 className="w-full h-1.5 bg-hairline rounded-lg appearance-none cursor-pointer accent-navy"
               />
-              <div className="flex justify-between text-[10px] text-ink-muted font-mono">
+              <div className="flex justify-between text-[10px] text-ink-muted font-mono gap-1">
                 <span>3.0 %</span>
                 <button
+                  type="button"
                   onClick={() => setRefinancingRate(interestRate)}
-                  className="text-navy underline hover:text-navy-dark"
+                  className="text-navy underline hover:text-navy-dark text-center"
                 >
                   Stejná jako dnes ({interestRate.toFixed(2)} %)
                 </button>
@@ -1765,8 +1846,8 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
           {/* Refinancing Mechanism Explanation Card */}
           <div className="p-4 rounded-xl bg-paper/70 border border-hairline text-xs space-y-2">
             <h4 className="font-bold text-navy flex items-center gap-1.5">
-              <Percent className="w-4 h-4" />
-              Matematika refinancování zpět na 30 let:
+              <Percent className="w-4 h-4 flex-shrink-0" />
+              <span>Matematika refinancování zpět na 30 let:</span>
             </h4>
             <p className="text-ink-muted leading-relaxed">
               Za první 3 roky splatíte{' '}
@@ -1777,7 +1858,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
               <strong className="text-ink">{formatCzechNumber(mortgage.remainingBalance36Months)} Kč</strong>.
               Při konci 3leté fixace se tento snížený zůstatek refinancuje znovu na 30 let (360 měsíců).
               Tím měsíční splátka hypotéky {mortgage.monthlyMortgagePaymentDrop >= 0 ? 'klesne' : 'vzroste'} o{' '}
-              <strong className="text-price-tier1">
+              <strong className={mortgage.monthlyMortgagePaymentDrop >= 0 ? 'text-price-tier1' : 'text-rose-700'}>
                 {formatCzechNumber(Math.abs(mortgage.monthlyMortgagePaymentDrop))} Kč měsíčně
               </strong>{' '}
               (z {formatCzechNumber(mortgage.monthlyPayment)} Kč na{' '}
@@ -1785,101 +1866,105 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
             </p>
           </div>
 
-          {/* Side-by-Side Comparison Table: NOW (2026) vs IN 3 YEARS (2029) */}
-          <div className="border border-hairline rounded-xl overflow-hidden">
+          {/* Mobile Cards View (< md): zero horizontal clipping or mid-number wrapping */}
+          <div className="md:hidden space-y-2.5">
+            {projectionRows.map((row) => (
+              <div
+                key={row.id}
+                className={`rounded-xl border p-3.5 space-y-2.5 ${
+                  row.isHero
+                    ? 'bg-navy/5 border-navy/25 shadow-sm'
+                    : 'bg-white border-hairline'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className={`font-sans text-xs font-bold ${row.isHero ? 'text-navy' : 'text-ink'}`}>
+                      {row.label}
+                    </div>
+                    {row.sublabel && (
+                      <div className="text-[10px] text-ink-muted">{row.sublabel}</div>
+                    )}
+                  </div>
+                  <span
+                    className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded border whitespace-nowrap flex-shrink-0 ${
+                      row.isDiffPositive
+                        ? 'bg-emerald-50 text-price-tier1 border-price-tier1/25'
+                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                    }`}
+                  >
+                    {row.diffText}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-hairline/80 text-xs">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-ink-muted block">
+                      Dnes (2026)
+                    </span>
+                    <span className="font-mono font-bold text-ink tabular-nums whitespace-nowrap">
+                      {row.val2026}
+                    </span>
+                  </div>
+                  <div className="bg-emerald-50/60 rounded-lg px-2 py-1 text-right">
+                    <span className="text-[10px] uppercase font-bold text-price-tier1 block">
+                      Za 3 roky (2029)
+                    </span>
+                    <span className="font-mono font-extrabold text-price-tier1 tabular-nums whitespace-nowrap">
+                      {row.val2029}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View (>= md) */}
+          <div className="hidden md:block border border-hairline rounded-xl overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-paper text-ink-muted border-b border-hairline font-bold uppercase text-[11px]">
                 <tr>
                   <th className="py-3 px-4 text-left">Metrika</th>
-                  <th className="py-3 px-4 text-right">Dnes (rok 2026)</th>
-                  <th className="py-3 px-4 text-right bg-emerald-50/50 text-price-tier1">
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Dnes (rok 2026)</th>
+                  <th className="py-3 px-4 text-right bg-emerald-50/50 text-price-tier1 whitespace-nowrap">
                     Za 3 roky (rok 2029)
                   </th>
-                  <th className="py-3 px-4 text-right">Změna</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Změna</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline font-mono tabular-nums">
-                <tr>
-                  <td className="py-2.5 px-4 font-sans font-semibold text-ink">Zůstatek hypotéky:</td>
-                  <td className="py-2.5 px-4 text-right">{formatCzechNumber(mortgage.loanAmount)} Kč</td>
-                  <td className="py-2.5 px-4 text-right bg-emerald-50/30 font-bold text-price-tier1">
-                    {formatCzechNumber(mortgage.remainingBalance36Months)} Kč
-                  </td>
-                  <td className="py-2.5 px-4 text-right text-price-tier1">
-                    -{formatCzechNumber(mortgage.principalPaid36Months)} Kč
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="py-2.5 px-4 font-sans font-semibold text-ink">Splátka hypotéky:</td>
-                  <td className="py-2.5 px-4 text-right">{formatCzechNumber(mortgage.monthlyPayment)} Kč</td>
-                  <td className="py-2.5 px-4 text-right bg-emerald-50/30 font-bold text-price-tier1">
-                    {formatCzechNumber(mortgage.refinancedMonthlyPayment)} Kč
-                  </td>
-                  <td className="py-2.5 px-4 text-right text-price-tier1">
-                    {mortgage.monthlyMortgagePaymentDrop >= 0
-                      ? `-${formatCzechNumber(mortgage.monthlyMortgagePaymentDrop)} Kč/měs.`
-                      : `+${formatCzechNumber(Math.abs(mortgage.monthlyMortgagePaymentDrop))} Kč/měs.`}
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="py-2.5 px-4 font-sans font-semibold text-ink">Čistá mzda:</td>
-                  <td className="py-2.5 px-4 text-right">{formatCzechNumber(projection.wage2026Net)} Kč</td>
-                  <td className="py-2.5 px-4 text-right bg-emerald-50/30 font-bold text-price-tier1">
-                    {formatCzechNumber(projection.wage2029Net)} Kč
-                  </td>
-                  <td className="py-2.5 px-4 text-right text-price-tier1">
-                    +{projection.wageGrowthTotalPercent.toFixed(1)} %
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="py-2.5 px-4 font-sans font-semibold text-ink">
-                    <span>Čistý náklad (bydlení+vlak):</span>
-                    <span className="block text-[10px] font-normal text-ink-muted">
-                      {rentOutRoom ? 'Včetně spolubydlení (2 lidé v bytě)' : 'Bydlení o samotě (1 člověk)'}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-4 text-right">{formatCzechNumber(projection.netCost2026)} Kč</td>
-                  <td className="py-2.5 px-4 text-right bg-emerald-50/30 font-bold text-price-tier1">
-                    {formatCzechNumber(projection.netCost2029)} Kč
-                  </td>
-                  <td className="py-2.5 px-4 text-right text-price-tier1">
-                    {projection.netCost2026 - projection.netCost2029 >= 0
-                      ? `-${formatCzechNumber(projection.netCost2026 - projection.netCost2029)} Kč`
-                      : `+${formatCzechNumber(Math.abs(projection.netCost2026 - projection.netCost2029))} Kč`}
-                  </td>
-                </tr>
-
-                {/* HERO ROW: SHARE OF NET SALARY */}
-                <tr className="bg-navy/5 text-sm font-bold">
-                  <td className="py-3 px-4 font-sans text-navy">
-                    Podíl čistého nákladu z čisté mzdy:
-                  </td>
-                  <td className="py-3 px-4 text-right text-ink">
-                    {projection.wageShare2026Percent.toFixed(1)} % mzdy
-                  </td>
-                  <td className="py-3 px-4 text-right bg-emerald-100/70 text-price-tier1 font-extrabold text-base">
-                    {projection.wageShare2029Percent.toFixed(1)} % mzdy
-                  </td>
-                  <td className="py-3 px-4 text-right text-price-tier1 font-extrabold">
-                    {projection.wageShareDiffPoints <= 0
-                      ? `${projection.wageShareDiffPoints.toFixed(1)} p.b. (${projection.wageShareRelativeDropPercent.toFixed(1)} % pokles zátěže)`
-                      : `+${projection.wageShareDiffPoints.toFixed(1)} p.b.`}
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="py-2.5 px-4 font-sans font-semibold text-ink">Zbývá na život po zaplacení:</td>
-                  <td className="py-2.5 px-4 text-right">{formatCzechNumber(projection.disposableIncome2026)} Kč</td>
-                  <td className="py-2.5 px-4 text-right bg-emerald-50/30 font-bold text-price-tier1">
-                    {formatCzechNumber(projection.disposableIncome2029)} Kč
-                  </td>
-                  <td className="py-2.5 px-4 text-right text-price-tier1">
-                    +{formatCzechNumber(projection.disposableIncome2029 - projection.disposableIncome2026)} Kč/měs.
-                  </td>
-                </tr>
+                {projectionRows.map((row) => (
+                  <tr
+                    key={row.id}
+                    className={row.isHero ? 'bg-navy/5 text-sm font-bold' : ''}
+                  >
+                    <td className={`py-2.5 px-4 font-sans font-semibold ${row.isHero ? 'py-3 text-navy' : 'text-ink'}`}>
+                      <span>{row.label}{row.isHero ? ':' : ''}</span>
+                      {row.sublabel && (
+                        <span className="block text-[10px] font-normal text-ink-muted">
+                          {row.sublabel}
+                        </span>
+                      )}
+                    </td>
+                    <td className={`py-2.5 px-4 text-right whitespace-nowrap ${row.isHero ? 'py-3 text-ink' : ''}`}>
+                      {row.val2026}
+                    </td>
+                    <td
+                      className={`py-2.5 px-4 text-right font-bold text-price-tier1 whitespace-nowrap ${
+                        row.isHero ? 'py-3 bg-emerald-100/70 font-extrabold text-base' : 'bg-emerald-50/30'
+                      }`}
+                    >
+                      {row.val2029}
+                    </td>
+                    <td
+                      className={`py-2.5 px-4 text-right whitespace-nowrap ${
+                        row.isDiffPositive ? 'text-price-tier1' : 'text-rose-700'
+                      } ${row.isHero ? 'py-3 font-extrabold' : ''}`}
+                    >
+                      {row.diffText}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -1906,8 +1991,9 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
             </div>
 
             <button
+              type="button"
               onClick={onBackToMap}
-              className="px-5 py-2.5 bg-navy text-white text-xs font-bold rounded-lg hover:bg-navy-dark transition-colors inline-flex items-center gap-2 shadow-sm flex-shrink-0"
+              className="w-full md:w-auto justify-center px-5 py-2.5 bg-navy text-white text-xs font-bold rounded-lg hover:bg-navy-dark transition-colors inline-flex items-center gap-2 shadow-sm flex-shrink-0"
             >
               <span>Prozkoumat další stanice</span>
               <ArrowRight className="w-4 h-4" />
