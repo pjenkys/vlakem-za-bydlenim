@@ -1866,20 +1866,21 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
             </p>
           </div>
 
-          {/* Mobile Cards View (< md): zero horizontal clipping or mid-number wrapping */}
-          <div className="md:hidden space-y-2.5">
+          {/* Mobile Grouped Comparison (< md): shared column header without repeating labels per row */}
+          <div className="md:hidden border border-hairline rounded-xl overflow-hidden bg-white divide-y divide-hairline">
+            <div className="grid grid-cols-2 items-center px-3.5 py-2 bg-paper text-[10px] font-bold uppercase tracking-wider">
+              <span className="text-ink-muted">Dnes (2026)</span>
+              <span className="text-price-tier1 text-right">Za 3 roky (2029)</span>
+            </div>
+
             {projectionRows.map((row) => (
               <div
                 key={row.id}
-                className={`rounded-xl border p-3.5 space-y-2.5 ${
-                  row.isHero
-                    ? 'bg-navy/5 border-navy/25 shadow-sm'
-                    : 'bg-white border-hairline'
-                }`}
+                className={`px-3.5 py-2.5 space-y-1.5 ${row.isHero ? 'bg-navy/5' : ''}`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className={`font-sans text-xs font-bold ${row.isHero ? 'text-navy' : 'text-ink'}`}>
+                  <div className="min-w-0">
+                    <div className={`font-sans text-xs font-bold leading-snug ${row.isHero ? 'text-navy' : 'text-ink'}`}>
                       {row.label}
                     </div>
                     {row.sublabel && (
@@ -1897,23 +1898,20 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onBackToMap }) => 
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-hairline/80 text-xs">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-ink-muted block">
-                      Dnes (2026)
-                    </span>
-                    <span className="font-mono font-bold text-ink tabular-nums whitespace-nowrap">
-                      {row.val2026}
-                    </span>
-                  </div>
-                  <div className="bg-emerald-50/60 rounded-lg px-2 py-1 text-right">
-                    <span className="text-[10px] uppercase font-bold text-price-tier1 block">
-                      Za 3 roky (2029)
-                    </span>
-                    <span className="font-mono font-extrabold text-price-tier1 tabular-nums whitespace-nowrap">
-                      {row.val2029}
-                    </span>
-                  </div>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">
+                  <span className="font-mono font-bold text-ink tabular-nums whitespace-nowrap">
+                    {row.val2026}
+                  </span>
+                  <span className="text-ink-muted text-[11px] select-none" aria-hidden="true">
+                    →
+                  </span>
+                  <span
+                    className={`justify-self-end font-mono font-extrabold text-price-tier1 tabular-nums whitespace-nowrap rounded-md px-2 py-0.5 ${
+                      row.isHero ? 'bg-emerald-100/80' : 'bg-emerald-50/70'
+                    }`}
+                  >
+                    {row.val2029}
+                  </span>
                 </div>
               </div>
             ))}
